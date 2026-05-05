@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BeautySalon.API/BeautySalon.API.csproj" />
+  <Project Path="BeautySalon.Core/BeautySalon.Core.csproj" Id="c5f7cd37-0d93-4b30-b665-bcb8f245ffb4" />
+  <Project Path="BeautySalon.Infrastructure/BeautySalon.Infrastructure.csproj" Id="9b3dee99-7ea5-493b-8995-180b51cfe0f4" />
+</Solution>
