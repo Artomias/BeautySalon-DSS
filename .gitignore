@@ -28,3 +28,5 @@ frontend/.env.production
 Thumbs.db
 
 .vscode/
+
+/.postgres-data/
