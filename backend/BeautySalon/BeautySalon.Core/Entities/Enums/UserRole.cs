@@ -1,9 +1,8 @@
-﻿namespace BeautySalon.Core.Entities.Enums
+﻿namespace BeautySalon.Core.Entities.Enums;
+
+public enum UserRole
 {
-    public enum UserRole
-    {
-        Admin,
-        Client
-        //Specialist
-    }
+    Admin,
+    Client
+    //Specialist
 }

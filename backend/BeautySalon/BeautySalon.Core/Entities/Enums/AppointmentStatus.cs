@@ -1,9 +1,8 @@
-﻿namespace BeautySalon.Core.Entities.Enums
+﻿namespace BeautySalon.Core.Entities.Enums;
+
+public enum AppointmentStatus
 {
-    public enum AppointmentStatus
-    {
-        Scheduled,
-        Completed,
-        Cancelled
-    }
+    Scheduled,
+    Completed,
+    Cancelled
 }
