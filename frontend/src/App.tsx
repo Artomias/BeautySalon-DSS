@@ -2,10 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from 'react
 import { AppBar, Toolbar, Typography, Button, CssBaseline, Box } from '@mui/material';
 import CatalogPage from './pages/CatalogPage';
 import LoginPage from './pages/LoginPage';
-
-function AdminPlaceholder() {
-  return <Typography variant="h5" sx={{ p: 4 }}>Тут буде панель адміністратора</Typography>;
-}
+import AdminPage from './pages/AdminPage';
 
 function Navigation() {
   const navigate = useNavigate();
@@ -51,7 +48,7 @@ function App() {
       <Routes>
         <Route path="/" element={<CatalogPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/admin" element={<AdminPlaceholder />} />
+        <Route path="/admin" element={<AdminPage />} />
       </Routes>
     </Router>
   );
