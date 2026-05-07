@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import api from '../api/axios'; 
 import { Card, CardContent, Typography, Grid, Container, CircularProgress } from '@mui/material';
 
 interface Service {
@@ -14,10 +15,13 @@ export default function CatalogPage() {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    fetch('/api/services')
-      .then((res) => res.json())
-      .then((data) => {
-        setServices(data);
+    api.get('/services')
+      .then((response) => {
+        setServices(response.data);
+        setLoading(false);
+      })
+      .catch((error) => {
+        console.error("Помилка при завантаженні каталогу:", error);
         setLoading(false);
       });
   }, []);
@@ -30,7 +34,7 @@ export default function CatalogPage() {
       ) : (
         <Grid container spacing={3}>
           {services.map((service) => (
-            <Grid item xs={12} sm={6} md={4} key={service.id}>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }} key={service.id}>
               <Card elevation={3}>
                 <CardContent>
                   <Typography variant="h6">{service.name}</Typography>
