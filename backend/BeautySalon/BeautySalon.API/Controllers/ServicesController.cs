@@ -29,7 +29,8 @@ public class ServicesController : ControllerBase
                 Name = s.Name,
                 Description = s.Description,
                 Price = s.Price,
-                DurationMinutes = s.DurationMinutes
+                DurationMinutes = s.DurationMinutes,
+                DiscomfortLevel = s.DiscomfortLevel
             })
             .ToListAsync();
 
@@ -66,5 +67,45 @@ public class ServicesController : ControllerBase
 
         // Return 201 Created
         return CreatedAtAction(nameof(GetServices), new { id = service.Id }, responseDto);
+    }
+
+    [HttpPut("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateService(Guid id, [FromBody] CreateServiceDto dto)
+    {
+        var service = await _context.Services.FindAsync(id);
+
+        if (service == null)
+        {
+            return NotFound("Послугу не знайдено.");
+        }
+
+        service.Name = dto.Name;
+        service.Description = dto.Description;
+        service.Price = dto.Price;
+        service.DurationMinutes = dto.DurationMinutes;
+        service.DiscomfortLevel = dto.DiscomfortLevel;
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    // DELETE: api/services/{id}
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteService(Guid id)
+    {
+        var service = await _context.Services.FindAsync(id);
+
+        if (service == null)
+        {
+            return NotFound("Послугу не знайдено.");
+        }
+
+        _context.Services.Remove(service);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
     }
 }
