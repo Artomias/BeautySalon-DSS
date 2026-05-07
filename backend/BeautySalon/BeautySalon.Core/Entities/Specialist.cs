@@ -1,15 +1,14 @@
-﻿namespace BeautySalon.Core.Entities
+﻿namespace BeautySalon.Core.Entities;
+
+public class Specialist
 {
-    public class Specialist
-    {
-        public Guid Id { get; set; }
-        public Guid UserId { get; set; }
-        public User User { get; set; } = null!;
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
 
-        public string Bio { get; set; } = string.Empty;
-        public int ExperienceYears { get; set; }
+    public string Bio { get; set; } = string.Empty;
+    public int ExperienceYears { get; set; }
 
-        public ICollection<Service> Services { get; set; } = new List<Service>();
-        public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
-    }
+    public ICollection<Service> Services { get; set; } = new List<Service>();
+    public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }
