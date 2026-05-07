@@ -29,7 +29,8 @@ public class ServicesController : ControllerBase
                 Name = s.Name,
                 Description = s.Description,
                 Price = s.Price,
-                DurationMinutes = s.DurationMinutes
+                DurationMinutes = s.DurationMinutes,
+                DiscomfortLevel = s.DiscomfortLevel
             })
             .ToListAsync();
 
