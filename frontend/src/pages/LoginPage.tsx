@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { TextField, Button, Container, Typography, Box, Alert } from '@mui/material';
+import api from '../api/axios';
+
+export default function LoginPage() {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const navigate = useNavigate();
+
+    const handleLogin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+
+        try {
+            const response = await api.post('/auth/login', { email, password });
+            
+            localStorage.setItem('token', response.data.token);
+            localStorage.setItem('userRole', response.data.role.toString()); 
+
+            if (response.data.role === 0) {
+                navigate('/admin');
+            } else {
+                navigate('/');
+            }
+        } catch (err) {
+            setError('Невірний email або пароль');
+        }
+    };
+
+    return (
+        <Container maxWidth="xs" sx={{ mt: 8 }}>
+            <Box component="form" onSubmit={handleLogin} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Typography variant="h5" align="center">Вхід у систему</Typography>
+                
+                {error && <Alert severity="error">{error}</Alert>}
+                
+                <TextField 
+                    label="Email" 
+                    type="email" 
+                    required 
+                    value={email} 
+                    onChange={(e) => setEmail(e.target.value)} 
+                />
+                <TextField 
+                    label="Пароль" 
+                    type="password" 
+                    required 
+                    value={password} 
+                    onChange={(e) => setPassword(e.target.value)} 
+                />
+                
+                <Button type="submit" variant="contained" color="primary" size="large">
+                    Увійти
+                </Button>
+            </Box>
+        </Container>
+    );
+}
