@@ -136,6 +136,7 @@ export default function AdminPage() {
               <TableCell><strong>Опис</strong></TableCell>
               <TableCell><strong>Ціна (грн)</strong></TableCell>
               <TableCell><strong>Тривалість (хв)</strong></TableCell>
+              <TableCell align="right"><strong>Рівень дискомфорту</strong></TableCell>
               <TableCell align="right"><strong>Дії</strong></TableCell>
             </TableRow>
           </TableHead>
@@ -146,6 +147,7 @@ export default function AdminPage() {
                 <TableCell>{service.description}</TableCell>
                 <TableCell>{service.price}</TableCell>
                 <TableCell>{service.durationMinutes}</TableCell>
+                <TableCell>{service.discomfortLevel}</TableCell>
                 <TableCell align="right">
                   <IconButton color="primary" onClick={() => handleOpenEdit(service)}>
                     <EditIcon />
