@@ -4,6 +4,8 @@ import CatalogPage from './pages/CatalogPage';
 import LoginPage from './pages/LoginPage';
 import AdminPage from './pages/AdminPage';
 import RecommendationPage from './pages/RecommendationPage';
+import MyBookingsPage from './pages/MyBookingsPage';
+import AdminAppointmentsPage from './pages/AdminAppointmentsPage';
 
 function Navigation() {
   const navigate = useNavigate();
@@ -25,10 +27,18 @@ function Navigation() {
         
         <Button color="inherit" component={Link} to="/">Каталог</Button>
 
-        <Button color="warning" component={Link} to="/recommend">Підбір послуги</Button>
+        {token && userRole !== '0' && (
+          <>
+            <Button color="warning" component={Link} to="/recommend">Підбір послуги</Button>
+            <Button color="inherit" component={Link} to="/my-bookings">Мої записи</Button>
+          </>
+        )}
         
         {token && userRole === '0' && (
-          <Button color="inherit" component={Link} to="/admin">Адмін-панель</Button>
+          <>
+            <Button color="inherit" component={Link} to="/admin">Послуги</Button>
+            <Button color="inherit" component={Link} to="/admin/appointments">Записи</Button>
+          </>
         )}
 
         <Box sx={{ ml: 2 }}>
@@ -51,8 +61,10 @@ function App() {
       <Routes>
         <Route path="/" element={<CatalogPage />} />
         <Route path="/recommend" element={<RecommendationPage/>} />
+        <Route path="/my-bookings" element={<MyBookingsPage/>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin/appointments" element={<AdminAppointmentsPage />} />
       </Routes>
     </Router>
   );

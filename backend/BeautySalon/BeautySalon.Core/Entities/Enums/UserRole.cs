@@ -3,6 +3,6 @@
 public enum UserRole
 {
     Admin,
-    Client
-    //Specialist
+    Client,
+    Specialist
 }
