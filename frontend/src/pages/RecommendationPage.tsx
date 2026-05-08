@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import { 
   Container, Typography, Box, Slider, Button, Card, CardContent, 
-  Select, MenuItem, InputLabel, FormControl, Grid, CircularProgress, Chip
+  Select, MenuItem, InputLabel, FormControl, Grid, CircularProgress, Chip,
+  Dialog, DialogTitle, DialogContent, DialogActions, TextField, Snackbar, Alert,
+  InputAdornment
 } from '@mui/material';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import api from '../api/axios';
 
 interface Problem {
@@ -32,6 +35,11 @@ export default function RecommendationPage() {
 
   const [results, setResults] = useState<RecommendationResult[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const [openAppointmentDialog, setOpenAppointmentDialog] = useState(false);
+  const [selectedServiceId, setSelectedServiceId] = useState<string>('');
+  const [appointmentTime, setAppointmentTime] = useState<string>('');
+  const [snackbarMessage, setSnackbarMessage] = useState('');
 
   // Load problems on start
   useEffect(() => {
@@ -67,6 +75,40 @@ export default function RecommendationPage() {
       alert("Не вдалося отримати рекомендації. Можливо, для цієї проблеми ще немає оцінених послуг.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Open modal window
+  const handleOpenBooking = (serviceId: string) => {
+    // check if the user it authorized
+    if (!localStorage.getItem('token')) {
+      alert("Для запису на процедуру потрібно увійти в систему.");
+      return;
+    }
+    setSelectedServiceId(serviceId);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(10, 0, 0, 0);
+    // YYYY-MM-DDTHH:mm format
+    setAppointmentTime(tomorrow.toISOString().slice(0, 16)); 
+    setOpenAppointmentDialog(true);
+  };
+
+  const handleBookAppointment = async () => {
+    try {
+      // Convert time to ISO 8601 format
+      const startTimeIso = new Date(appointmentTime).toISOString();
+      
+      await api.post('/appointments', {
+        serviceId: selectedServiceId,
+        startTime: startTimeIso
+      });
+      
+      setOpenAppointmentDialog(false);
+      setSnackbarMessage("Ви успішно записалися на процедуру!");
+    } catch (error: any) {
+      console.error("Помилка бронювання:", error);
+      alert(error.response?.data || "Не вдалося створити запис. Перевірте підключення.");
     }
   };
 
@@ -127,15 +169,26 @@ export default function RecommendationPage() {
           <Grid container spacing={3}>
             {results.map((result) => (
               <Grid size={{ xs: 12, md: 4 }} key={result.serviceId}>
-                <Card elevation={result.rank === 1 ? 6 : 2} sx={{ border: result.rank === 1 ? '2px solid #1976d2' : 'none', position: 'relative' }}>
+                <Card elevation={result.rank === 1 ? 6 : 2} sx={{ border: result.rank === 1 ? '2px solid #1976d2' : 'none', position: 'relative', height: '100%', display: 'flex', flexDirection: 'column' }}>
                   {result.rank === 1 && (
                     <Chip label="Найкращий вибір" color="primary" sx={{ position: 'absolute', top: 10, right: 10 }} />
                   )}
-                  <CardContent sx={{ pt: result.rank === 1 ? 4 : 2 }}>
+                  <CardContent sx={{ pt: result.rank === 1 ? 4 : 2, flexGrow: 1 }}>
                     <Typography variant="h6">{result.rank}. {result.serviceName}</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
                       Індекс відповідності: <strong>{(result.score * 100).toFixed(1)}%</strong>
                     </Typography>
+                    
+                    <Button 
+                      variant={result.rank === 1 ? "contained" : "outlined"} 
+                      color="primary" 
+                      startIcon={<CalendarMonthIcon />}
+                      fullWidth
+                      sx={{ mt: 'auto' }}
+                      onClick={() => handleOpenBooking(result.serviceId)}
+                    >
+                      Записатись
+                    </Button>
                   </CardContent>
                 </Card>
               </Grid>
@@ -143,6 +196,58 @@ export default function RecommendationPage() {
           </Grid>
         </Box>
       )}
+
+      <Dialog open={openAppointmentDialog} onClose={() => setOpenAppointmentDialog(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ color: 'text.primary', fontWeight: 'bold' }}>
+          Вибір часу візиту
+        </DialogTitle>
+        <DialogContent>
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="body2" color="text.primary" gutterBottom>
+              Оберіть бажану дату та час:
+            </Typography>
+            <TextField
+              type="datetime-local"
+              fullWidth
+              value={appointmentTime}
+              onChange={(e) => setAppointmentTime(e.target.value)}
+              slotProps={{
+                inputLabel: {
+                  shrink: true,
+                },
+                input: {
+                  endAdornment: (
+                    <InputAdornment position="end" sx={{ pointerEvents: 'none', color: 'primary.main' }}>
+                      <CalendarMonthIcon />
+                    </InputAdornment>
+                  ),
+                }
+              }}
+              sx={{
+                '& input::-webkit-calendar-picker-indicator': {
+                  position: 'absolute',
+                  right: 0,
+                  width: '40px',
+                  height: '100%',
+                  opacity: 0,
+                  cursor: 'pointer',
+                }
+              }}
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenAppointmentDialog(false)} color="inherit">Скасувати</Button>
+          <Button onClick={handleBookAppointment} variant="contained" color="primary">Підтвердити запис</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar open={!!snackbarMessage} autoHideDuration={6000} onClose={() => setSnackbarMessage('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert onClose={() => setSnackbarMessage('')} severity="success" sx={{ width: '100%' }}>
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
+
     </Container>
   );
 }
