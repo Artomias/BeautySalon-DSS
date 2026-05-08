@@ -3,6 +3,7 @@ import { AppBar, Toolbar, Typography, Button, CssBaseline, Box } from '@mui/mate
 import CatalogPage from './pages/CatalogPage';
 import LoginPage from './pages/LoginPage';
 import AdminPage from './pages/AdminPage';
+import RecommendationPage from './pages/RecommendationPage';
 
 function Navigation() {
   const navigate = useNavigate();
@@ -23,6 +24,8 @@ function Navigation() {
         </Typography>
         
         <Button color="inherit" component={Link} to="/">Каталог</Button>
+
+        <Button color="warning" component={Link} to="/recommend">Підбір послуги</Button>
         
         {token && userRole === '0' && (
           <Button color="inherit" component={Link} to="/admin">Адмін-панель</Button>
@@ -47,6 +50,7 @@ function App() {
       <Navigation />
       <Routes>
         <Route path="/" element={<CatalogPage />} />
+        <Route path="/recommend" element={<RecommendationPage/>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminPage />} />
       </Routes>
