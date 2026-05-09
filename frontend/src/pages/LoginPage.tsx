@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TextField, Button, Container, Typography, Box, Alert } from '@mui/material';
+import { Link } from 'react-router-dom';
 import api from '../api/axios';
 
 export default function LoginPage() {
@@ -54,6 +55,10 @@ export default function LoginPage() {
                 <Button type="submit" variant="contained" color="primary" size="large">
                     Увійти
                 </Button>
+
+                <Typography align="center" sx={{ mt: 2 }}>
+                    Немає акаунту? <Link to="/register" style={{ color: '#1976d2', textDecoration: 'none' }}>Зареєструватися</Link>
+                </Typography>
             </Box>
         </Container>
     );
