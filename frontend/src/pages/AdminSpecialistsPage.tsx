@@ -11,7 +11,7 @@ import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import api from '../api/axios';
 
 interface User { id: string; fullName: string; email: string; }
-interface Specialist { id: string; fullName: string; bio: string; experienceYears: number; }
+interface Specialist { id: string; fullName: string; bio: string; experienceYears: number; photoUrl?: string; }
 interface Service { id: string; name: string; }
 interface Link { serviceId: string; specialistId: string; serviceName: string; specialistName: string; }
 
@@ -24,6 +24,7 @@ export default function AdminSpecialistsPage() {
   const [selectedUser, setSelectedUser] = useState('');
   const [bio, setBio] = useState('');
   const [experience, setExperience] = useState<number>(1);
+  const [photoUrl, setPhotoUrl] = useState('');
   
   const [selectedSpecialistLink, setSelectedSpecialistLink] = useState('');
   const [selectedServiceLink, setSelectedServiceLink] = useState('');
@@ -58,11 +59,13 @@ export default function AdminSpecialistsPage() {
       await api.post('/specialists', { 
         userId: selectedUser, 
         bio: bio, 
-        experienceYears: experience 
+        experienceYears: experience,
+        photoUrl: photoUrl
       });
       setSelectedUser('');
       setBio('');
       setExperience(1);
+      setPhotoUrl('');
       fetchData();
     } catch (error) {
       alert("Не вдалося додати спеціаліста.");
@@ -165,12 +168,16 @@ export default function AdminSpecialistsPage() {
                 <TextField 
                   size="small" type="number" label="Досвід (років)" 
                   slotProps={{ htmlInput: { min: 0, max: 50 } }}
-                  value={experience} onChange={(e) => setExperience(Number(e.target.value))} 
+                  value={experience} onChange={(e) => setExperience(Number(e.target.value))}
+                  sx={{ flex: '1 1 auto' }} 
                 />
-                <Button variant="contained" fullWidth onClick={handleAddSpecialist} startIcon={<AddIcon />}>
+                <TextField size="small" fullWidth label="Посилання на фото (URL)" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} 
+                  sx={{ mb: 2 }}
+                />
+              </Box>
+              <Button variant="contained" fullWidth onClick={handleAddSpecialist} startIcon={<AddIcon />}>
                   Додати
                 </Button>
-              </Box>
             </Box>
             
             <TableContainer>
