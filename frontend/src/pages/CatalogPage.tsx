@@ -3,7 +3,8 @@ import api from '../api/axios';
 import { 
   Card, CardContent, Typography, Grid, Container, CircularProgress,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, 
-  Snackbar, Alert, InputAdornment, Button, Box
+  Snackbar, Alert, InputAdornment, Button, Box,
+  FormControl, InputLabel, Select, MenuItem
 } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 
@@ -21,6 +22,8 @@ export default function CatalogPage() {
   
   const [openAppointmentDialog, setOpenAppointmentDialog] = useState(false);
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
+  const [selectedSpecialistId, setSelectedSpecialistId] = useState<string>('00000000-0000-0000-0000-000000000000');
+  const [availableSpecialists, setAvailableSpecialists] = useState<any[]>([]);
   const [appointmentTime, setAppointmentTime] = useState<string>('');
   const [snackbarMessage, setSnackbarMessage] = useState('');
 
@@ -36,13 +39,23 @@ export default function CatalogPage() {
       });
   }, []);
 
-  const handleOpenBooking = (serviceId: string) => {
+  const handleOpenBooking = async (serviceId: string) => {
     if (!localStorage.getItem('token')) {
       alert("Для запису на процедуру потрібно увійти в систему.");
       return;
     }
     setSelectedServiceId(serviceId);
+    setSelectedSpecialistId('00000000-0000-0000-0000-000000000000'); // Скидаємо вибір на "Будь-який"
     
+    // Load specialists linked to the selected service
+    try {
+      const res = await api.get('/specialists/links');
+      const filteredSpecialists = res.data.filter((link: any) => link.serviceId === serviceId);
+      setAvailableSpecialists(filteredSpecialists);
+    } catch (error) {
+      console.error("Помилка завантаження майстрів", error);
+    }
+
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     tomorrow.setHours(10, 0, 0, 0);
@@ -55,6 +68,7 @@ export default function CatalogPage() {
       const startTimeIso = new Date(appointmentTime).toISOString();
       await api.post('/appointments', {
         serviceId: selectedServiceId,
+        specialistId: selectedSpecialistId,
         startTime: startTimeIso
       });
       
@@ -108,7 +122,25 @@ export default function CatalogPage() {
           Вибір часу візиту
         </DialogTitle>
         <DialogContent>
-          <Box sx={{ mt: 2 }}>
+          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <FormControl fullWidth>
+              <InputLabel>Майстер</InputLabel>
+              <Select
+                value={selectedSpecialistId}
+                label="Майстер"
+                onChange={(e) => setSelectedSpecialistId(e.target.value)}
+              >
+                <MenuItem value="00000000-0000-0000-0000-000000000000">
+                  <em>Будь-який вільний майстер</em>
+                </MenuItem>
+                
+                {availableSpecialists.map((link) => (
+                  <MenuItem key={link.specialistId} value={link.specialistId}>
+                    {link.specialistName}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
             <Typography variant="body2" color="text.primary" sx={{ mb: 2 }}>
               Оберіть бажану дату та час:
             </Typography>
