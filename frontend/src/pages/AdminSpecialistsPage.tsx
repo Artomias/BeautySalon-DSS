@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { 
   Container, Typography, Box, TextField, Button, Paper, Grid, 
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, 
-  IconButton, Select, MenuItem, InputLabel, FormControl, Divider 
+  IconButton, Select, MenuItem, InputLabel, FormControl, Divider,
+  Dialog, DialogTitle, DialogContent, DialogActions
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
+import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import api from '../api/axios';
 
 interface User { id: string; fullName: string; email: string; }
@@ -19,13 +21,17 @@ export default function AdminSpecialistsPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [links, setLinks] = useState<Link[]>([]);
 
-  // Стани форм
   const [selectedUser, setSelectedUser] = useState('');
   const [bio, setBio] = useState('');
   const [experience, setExperience] = useState<number>(1);
   
   const [selectedSpecialistLink, setSelectedSpecialistLink] = useState('');
   const [selectedServiceLink, setSelectedServiceLink] = useState('');
+
+  const [openNewUserDialog, setOpenNewUserDialog] = useState(false);
+  const [newUserFullName, setNewUserFullName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
 
   const fetchData = async () => {
     try {
@@ -98,6 +104,27 @@ export default function AdminSpecialistsPage() {
     }
   };
 
+  const handleCreateNewUser = async () => {
+    try {
+      await api.post('/auth/register', {
+        fullName: newUserFullName,
+        email: newUserEmail,
+        password: newUserPassword
+      });
+      
+      setOpenNewUserDialog(false);
+      setNewUserFullName('');
+      setNewUserEmail('');
+      setNewUserPassword('');
+      
+      fetchData();
+      alert("Нового користувача успішно створено! Оберіть його у списку.");
+    } catch (error: any) {
+      console.error("Помилка створення користувача:", error);
+      alert(error.response?.data || "Не вдалося створити користувача.");
+    }
+  };
+
   return (
     <Container sx={{ mt: 4, mb: 8 }}>
       <Typography variant="h4" gutterBottom>Керування персоналом</Typography>
@@ -111,12 +138,23 @@ export default function AdminSpecialistsPage() {
             </Typography>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3 }}>
-              <FormControl size="small" fullWidth>
-                <InputLabel>Користувач</InputLabel>
-                <Select value={selectedUser} label="Користувач" onChange={(e) => setSelectedUser(e.target.value)}>
-                  {availableUsers.map(u => <MenuItem key={u.id} value={u.id}>{u.fullName} ({u.email})</MenuItem>)}
-                </Select>
-              </FormControl>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <FormControl size="small" fullWidth>
+                  <InputLabel>Користувач</InputLabel>
+                  <Select value={selectedUser} label="Користувач" onChange={(e) => setSelectedUser(e.target.value)}>
+                    {availableUsers.map(u => <MenuItem key={u.id} value={u.id}>{u.fullName} ({u.email})</MenuItem>)}
+                  </Select>
+                </FormControl>
+                
+                <Button 
+                  variant="outlined" 
+                  onClick={() => setOpenNewUserDialog(true)}
+                  title="Створити нового користувача"
+                  sx={{ minWidth: 'auto', px: 2 }}
+                >
+                  <PersonAddIcon />
+                </Button>
+              </Box>
               
               <TextField 
                 size="small" fullWidth label="Біографія (спеціалізація)" 
@@ -211,6 +249,33 @@ export default function AdminSpecialistsPage() {
           </Paper>
         </Grid>
       </Grid>
+
+      <Dialog open={openNewUserDialog} onClose={() => setOpenNewUserDialog(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 'bold' }}>Створити нового користувача</DialogTitle>
+        <DialogContent>
+          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              Цей акаунт можна буде одразу зробити майстром.
+            </Typography>
+            <TextField 
+              label="ПІБ" fullWidth required 
+              value={newUserFullName} onChange={(e) => setNewUserFullName(e.target.value)} 
+            />
+            <TextField 
+              label="Email" type="email" fullWidth required 
+              value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} 
+            />
+            <TextField 
+              label="Пароль" type="password" fullWidth required 
+              value={newUserPassword} onChange={(e) => setNewUserPassword(e.target.value)} 
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenNewUserDialog(false)} color="inherit">Скасувати</Button>
+          <Button onClick={handleCreateNewUser} variant="contained" color="primary">Створити</Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 }

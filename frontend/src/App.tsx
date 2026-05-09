@@ -8,6 +8,7 @@ import MyBookingsPage from './pages/MyBookingsPage';
 import AdminAppointmentsPage from './pages/AdminAppointmentsPage';
 import AdminDssPage from './pages/AdminDssPage';
 import AdminSpecialistsPage from './pages/AdminSpecialistsPage';
+import RegisterPage from './pages/RegisterPage';
 
 function Navigation() {
   const navigate = useNavigate();
@@ -71,6 +72,7 @@ function App() {
         <Route path="/admin/appointments" element={<AdminAppointmentsPage />} />
         <Route path="/admin/specialists" element={<AdminSpecialistsPage />} />
         <Route path="/admin/dss" element={<AdminDssPage/>} />
+        <Route path="/register" element={<RegisterPage />} />
       </Routes>
     </Router>
   );
