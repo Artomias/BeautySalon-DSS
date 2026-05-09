@@ -1,15 +1,16 @@
-﻿namespace BeautySalon.Core.Services.DSS;
+﻿using BeautySalon.Core.DTOs.DSS;
+using BeautySalon.Core.Services.DSS;
 
 public class TopsisCalculator
 {
-    public List<TopsisResult> Calculate(List<Alternative> alternatives, List<Criterion> criteria)
+    public List<DssResultDto> Calculate(List<Alternative> alternatives, List<Criterion> criteria)
     {
         if (alternatives.Count == 0 || criteria.Count == 0)
         {
-            return new List<TopsisResult>();
+            return new List<DssResultDto>();
         }
 
-        // Нормалізація ваг (сума всіх ваг буде дорівнювати 1)
+        // 1. Нормалізація ваг (сума всіх ваг буде дорівнювати 1)
         var weightSum = criteria.Sum(c => c.Weight);
         if (weightSum <= 0)
         {
@@ -26,18 +27,17 @@ public class TopsisCalculator
 
         foreach (var criterion in criteria)
         {
-            // Знаменник: корінь із суми квадратів усіх значень за цим критерієм
-            var denominator = Math.Sqrt(alternatives.Sum(a => Math.Pow(a.CriteriaValues[criterion.Name], 2)));
+            var denominator = Math.Sqrt(alternatives.Sum(a => 
+                Math.Pow(a.CriteriaValues[criterion.Name], 2)));
 
             foreach (var alt in alternatives)
             {
-                if (!normalizedMatrix.TryGetValue(alt.ServiceId, out var value1))
+                if (!normalizedMatrix.TryGetValue(alt.Id, out var value1))
                 {
                     value1 = new Dictionary<string, double>();
-                    normalizedMatrix[alt.ServiceId] = value1;
+                    normalizedMatrix[alt.Id] = value1;
                 }
 
-                // Нормалізоване значення помножене на вагу критерію
                 var value = alt.CriteriaValues[criterion.Name];
                 var normalizedValue = denominator == 0 ? 0 : value / denominator;
                 value1[criterion.Name] = normalizedValue * criterion.Weight;
@@ -50,7 +50,8 @@ public class TopsisCalculator
 
         foreach (var criterion in criteria)
         {
-            var columnValues = alternatives.Select(a => normalizedMatrix[a.ServiceId][criterion.Name]).ToList();
+            var columnValues = alternatives.Select(a => 
+                normalizedMatrix[a.Id][criterion.Name]).ToList();
 
             if (criterion.Type == CriterionType.Benefit)
             {
@@ -65,7 +66,7 @@ public class TopsisCalculator
         }
 
         // 4. Обчислення евклідових відстаней та коефіцієнта близькості (Score)
-        var results = new List<TopsisResult>();
+        var results = new List<DssResultDto>();
 
         foreach (var alt in alternatives)
         {
@@ -74,7 +75,7 @@ public class TopsisCalculator
 
             foreach (var criterion in criteria)
             {
-                var val = normalizedMatrix[alt.ServiceId][criterion.Name];
+                var val = normalizedMatrix[alt.Id][criterion.Name];
                 distanceToPositive += Math.Pow(val - idealPositive[criterion.Name], 2);
                 distanceToNegative += Math.Pow(val - idealNegative[criterion.Name], 2);
             }
@@ -82,21 +83,22 @@ public class TopsisCalculator
             distanceToPositive = Math.Sqrt(distanceToPositive);
             distanceToNegative = Math.Sqrt(distanceToNegative);
 
-            // Коефіцієнт відносної близькості
             var sumDistances = distanceToPositive + distanceToNegative;
             var score = sumDistances == 0 ? 0 : distanceToNegative / sumDistances;
 
-            results.Add(new TopsisResult
+            results.Add(new DssResultDto
             {
                 ServiceId = alt.ServiceId,
                 ServiceName = alt.ServiceName,
+                SpecialistId = alt.SpecialistId,
+                SpecialistName = alt.SpecialistName,
+                ExperienceYears = alt.ExperienceYears,
                 Score = score
             });
         }
 
-        // 5. Ранжування (від найбільшого Score до найменшого)
-        var rankedResults = 
-            results.OrderByDescending(r => r.Score).ToList();
+        // 5. Ранжування
+        var rankedResults = results.OrderByDescending(r => r.Score).ToList();
         for (var i = 0; i < rankedResults.Count; i++)
         {
             rankedResults[i].Rank = i + 1;

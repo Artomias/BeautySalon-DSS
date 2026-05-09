@@ -169,7 +169,6 @@ export default function AdminSpecialistsPage() {
                   size="small" type="number" label="Досвід (років)" 
                   slotProps={{ htmlInput: { min: 0, max: 50 } }}
                   value={experience} onChange={(e) => setExperience(Number(e.target.value))}
-                  sx={{ flex: '1 1 auto' }} 
                 />
                 <TextField size="small" fullWidth label="Посилання на фото (URL)" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} 
                   sx={{ mb: 2 }}
