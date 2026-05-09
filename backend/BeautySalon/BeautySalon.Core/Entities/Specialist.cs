@@ -9,6 +9,6 @@ public class Specialist
     public string Bio { get; set; } = string.Empty;
     public int ExperienceYears { get; set; }
 
-    public ICollection<Service> Services { get; set; } = new List<Service>();
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
+    public ICollection<ServiceSpecialist> ServiceSpecialists { get; set; } = new List<ServiceSpecialist>();
 }

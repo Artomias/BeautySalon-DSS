@@ -9,6 +9,6 @@ public class Service
     public int DurationMinutes { get; set; }
     public int DiscomfortLevel { get; set; } // 1 to 10
 
-    public ICollection<Specialist> Specialists { get; set; } = new List<Specialist>();
     public ICollection<ServiceProblem> ServiceProblems { get; set; } = new List<ServiceProblem>();
+    public ICollection<ServiceSpecialist> ServiceSpecialists { get; set; } = new List<ServiceSpecialist>();
 }

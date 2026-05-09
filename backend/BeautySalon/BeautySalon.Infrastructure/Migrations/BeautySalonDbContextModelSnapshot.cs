@@ -118,6 +118,21 @@ namespace BeautySalon.Infrastructure.Migrations
                     b.ToTable("ServiceProblems");
                 });
 
+            modelBuilder.Entity("BeautySalon.Core.Entities.ServiceSpecialist", b =>
+                {
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SpecialistId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ServiceId", "SpecialistId");
+
+                    b.HasIndex("SpecialistId");
+
+                    b.ToTable("ServiceSpecialists");
+                });
+
             modelBuilder.Entity("BeautySalon.Core.Entities.Specialist", b =>
                 {
                     b.Property<Guid>("Id")
@@ -172,21 +187,6 @@ namespace BeautySalon.Infrastructure.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("ServiceSpecialist", b =>
-                {
-                    b.Property<Guid>("ServicesId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("SpecialistsId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("ServicesId", "SpecialistsId");
-
-                    b.HasIndex("SpecialistsId");
-
-                    b.ToTable("ServiceSpecialist");
-                });
-
             modelBuilder.Entity("BeautySalon.Core.Entities.Appointment", b =>
                 {
                     b.HasOne("BeautySalon.Core.Entities.User", "Client")
@@ -233,6 +233,25 @@ namespace BeautySalon.Infrastructure.Migrations
                     b.Navigation("Service");
                 });
 
+            modelBuilder.Entity("BeautySalon.Core.Entities.ServiceSpecialist", b =>
+                {
+                    b.HasOne("BeautySalon.Core.Entities.Service", "Service")
+                        .WithMany("ServiceSpecialists")
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BeautySalon.Core.Entities.Specialist", "Specialist")
+                        .WithMany("ServiceSpecialists")
+                        .HasForeignKey("SpecialistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Service");
+
+                    b.Navigation("Specialist");
+                });
+
             modelBuilder.Entity("BeautySalon.Core.Entities.Specialist", b =>
                 {
                     b.HasOne("BeautySalon.Core.Entities.User", "User")
@@ -244,21 +263,6 @@ namespace BeautySalon.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("ServiceSpecialist", b =>
-                {
-                    b.HasOne("BeautySalon.Core.Entities.Service", null)
-                        .WithMany()
-                        .HasForeignKey("ServicesId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("BeautySalon.Core.Entities.Specialist", null)
-                        .WithMany()
-                        .HasForeignKey("SpecialistsId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("BeautySalon.Core.Entities.Problem", b =>
                 {
                     b.Navigation("ServiceProblems");
@@ -267,11 +271,15 @@ namespace BeautySalon.Infrastructure.Migrations
             modelBuilder.Entity("BeautySalon.Core.Entities.Service", b =>
                 {
                     b.Navigation("ServiceProblems");
+
+                    b.Navigation("ServiceSpecialists");
                 });
 
             modelBuilder.Entity("BeautySalon.Core.Entities.Specialist", b =>
                 {
                     b.Navigation("Appointments");
+
+                    b.Navigation("ServiceSpecialists");
                 });
 
             modelBuilder.Entity("BeautySalon.Core.Entities.User", b =>

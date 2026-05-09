@@ -12,10 +12,15 @@ public class BeautySalonDbContext(DbContextOptions<BeautySalonDbContext> options
     public DbSet<Problem> Problems => Set<Problem>();
     public DbSet<ServiceProblem> ServiceProblems => Set<ServiceProblem>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<ServiceSpecialist> ServiceSpecialists { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // Configure many-to-many relationship between Service and Specialist
+        modelBuilder.Entity<ServiceSpecialist>()
+            .HasKey(ss => new { ss.ServiceId, ss.SpecialistId });
 
         // Configure many-to-many relationship between Service and Problem
         modelBuilder.Entity<ServiceProblem>()

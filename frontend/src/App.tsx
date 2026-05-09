@@ -7,6 +7,7 @@ import RecommendationPage from './pages/RecommendationPage';
 import MyBookingsPage from './pages/MyBookingsPage';
 import AdminAppointmentsPage from './pages/AdminAppointmentsPage';
 import AdminDssPage from './pages/AdminDssPage';
+import AdminSpecialistsPage from './pages/AdminSpecialistsPage';
 
 function Navigation() {
   const navigate = useNavigate();
@@ -38,6 +39,7 @@ function Navigation() {
         {token && userRole === '0' && (
           <>
             <Button color="inherit" component={Link} to="/admin/appointments">Записи</Button>
+            <Button color="inherit" component={Link} to="/admin/specialists">Персонал</Button>
             <Button color="inherit" component={Link} to="/admin">Послуги</Button>
             <Button color="inherit" component={Link} to="/admin/dss">СППР</Button>
           </>
@@ -67,6 +69,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin/appointments" element={<AdminAppointmentsPage />} />
+        <Route path="/admin/specialists" element={<AdminSpecialistsPage />} />
         <Route path="/admin/dss" element={<AdminDssPage/>} />
       </Routes>
     </Router>
