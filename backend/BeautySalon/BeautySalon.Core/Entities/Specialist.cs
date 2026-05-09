@@ -9,6 +9,8 @@ public class Specialist
     public string Bio { get; set; } = string.Empty;
     public int ExperienceYears { get; set; }
 
+    public string? PhotoUrl { get; set; }
+
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
     public ICollection<ServiceSpecialist> ServiceSpecialists { get; set; } = new List<ServiceSpecialist>();
 }

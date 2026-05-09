@@ -39,7 +39,8 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
                 s.UserId,
                 FullName = s.User.FullName,
                 s.Bio,
-                s.ExperienceYears
+                s.ExperienceYears,
+                s.PhotoUrl
             })
             .ToListAsync();
 
@@ -55,7 +56,8 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
             Id = Guid.NewGuid(),
             UserId = dto.UserId,
             Bio = dto.Bio,
-            ExperienceYears = dto.ExperienceYears
+            ExperienceYears = dto.ExperienceYears,
+            PhotoUrl = dto.PhotoUrl
         };
         context.Specialists.Add(specialist);
         await context.SaveChangesAsync();

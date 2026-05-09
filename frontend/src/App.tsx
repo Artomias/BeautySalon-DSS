@@ -9,6 +9,7 @@ import AdminAppointmentsPage from './pages/AdminAppointmentsPage';
 import AdminDssPage from './pages/AdminDssPage';
 import AdminSpecialistsPage from './pages/AdminSpecialistsPage';
 import RegisterPage from './pages/RegisterPage';
+import SpecialistsCatalogPage from './pages/SpecialistsCatalogPage';
 
 function Navigation() {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ function Navigation() {
         </Typography>
         
         <Button color="inherit" component={Link} to="/">Каталог</Button>
+        <Button color="inherit" component={Link} to="/specialists-catalog">Майстри</Button>
 
         {token && userRole !== '0' && (
           <>
@@ -73,6 +75,7 @@ function App() {
         <Route path="/admin/specialists" element={<AdminSpecialistsPage />} />
         <Route path="/admin/dss" element={<AdminDssPage/>} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/specialists-catalog" element={<SpecialistsCatalogPage/>} />
       </Routes>
     </Router>
   );
