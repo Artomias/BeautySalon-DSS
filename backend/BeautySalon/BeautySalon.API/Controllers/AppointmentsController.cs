@@ -16,17 +16,18 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
 {
     // POST: api/appointments
     [HttpPost]
+    [HttpPost]
     public async Task<ActionResult<AppointmentResponseDto>> CreateAppointment(
         [FromBody] CreateAppointmentDto dto)
     {
-        // Get user id from jwt token
+        // Get user ID from claims
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var clientId))
         {
             return Unauthorized("Не вдалося ідентифікувати користувача.");
         }
 
-        // Get service details
+        // Check if the service exists
         var service = await context.Services.FindAsync(dto.ServiceId);
         if (service == null)
         {
@@ -36,22 +37,44 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
         // Calculate end time based on service duration
         var endTime = dto.StartTime.AddMinutes(service.DurationMinutes);
 
-        // Find an available specialist for this service
-        var specialist = await context.Specialists.Include(s => s.User).
-            FirstOrDefaultAsync();
-        if (specialist == null)
+        // Specialist selection logic:
+        Specialist? specialist = null;
+
+        if (dto.SpecialistId != Guid.Empty)
         {
-            return NotFound("Спеціалістів не знайдено.");
+            // А: Client comes from DSS result with a specific specialist
+            specialist = await context.Specialists
+                .Include(s => s.User)
+                .FirstOrDefaultAsync(s => s.Id == dto.SpecialistId);
+
+            if (specialist == null) return NotFound("Обраного майстра не знайдено.");
+
+            // Check if this specialist provides the selected service
+            var providesService = await context.ServiceSpecialists
+                .AnyAsync(ss => ss.ServiceId == dto.ServiceId && ss.SpecialistId == dto.SpecialistId);
+
+            if (!providesService) return BadRequest("Цей майстер не надає обрану послугу.");
+        }
+        else
+        {
+            //B: Client comes from service catalog
+            // Знаходимо першого вільного майстра, який вміє робити ЦЮ послугу.
+            specialist = await context.Specialists
+                .Include(s => s.User)
+                .Where(s => s.ServiceSpecialists.Any(ss => ss.ServiceId == dto.ServiceId))
+                .FirstOrDefaultAsync();
+
+            if (specialist == null) return NotFound("Для цієї послуги поки не призначено жодного майстра.");
         }
 
-        // Overbooking check
+        // Overlapping appointment check
         var isBusy = await context.Appointments.AnyAsync(a =>
             a.SpecialistId == specialist.Id &&
             a.Status != AppointmentStatus.Cancelled &&
             ((dto.StartTime >= a.StartTime && dto.StartTime < a.EndTime) ||
              (endTime > a.StartTime && endTime <= a.EndTime)));
 
-        if (isBusy) return BadRequest("На жаль, цей час вже зайнято. Оберіть інший.");
+        if (isBusy) return BadRequest("На жаль, цей час у майстра вже зайнято. Оберіть інший.");
 
         // Create appointment
         var appointment = new Appointment

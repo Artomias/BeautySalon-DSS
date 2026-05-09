@@ -17,6 +17,9 @@ interface Problem {
 interface RecommendationResult {
   serviceId: string;
   serviceName: string;
+  specialistId: string;
+  specialistName: string;
+  experienceYears: number;
   score: number;
   rank: number;
 }
@@ -31,6 +34,7 @@ export default function RecommendationPage() {
     duration: 5,
     effectiveness: 10,
     discomfort: 5,
+    experienceYears: 5
   });
 
   const [results, setResults] = useState<RecommendationResult[]>([]);
@@ -38,6 +42,7 @@ export default function RecommendationPage() {
 
   const [openAppointmentDialog, setOpenAppointmentDialog] = useState(false);
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
+  const [selectedSpecialistId, setSelectedSpecialistId] = useState<string>('');
   const [appointmentTime, setAppointmentTime] = useState<string>('');
   const [snackbarMessage, setSnackbarMessage] = useState('');
 
@@ -65,7 +70,8 @@ export default function RecommendationPage() {
         priceWeight: weights.price,
         durationWeight: weights.duration,
         effectivenessWeight: weights.effectiveness,
-        discomfortWeight: weights.discomfort
+        discomfortWeight: weights.discomfort,
+        experienceWeight: weights.experienceYears
       };
 
       const response = await api.post('/dss/recommend', payload);
@@ -79,13 +85,14 @@ export default function RecommendationPage() {
   };
 
   // Open modal window
-  const handleOpenBooking = (serviceId: string) => {
+  const handleOpenBooking = (serviceId: string, specialistId: string) => {
     // check if the user it authorized
     if (!localStorage.getItem('token')) {
       alert("Для запису на процедуру потрібно увійти в систему.");
       return;
     }
     setSelectedServiceId(serviceId);
+    setSelectedSpecialistId(specialistId);
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     tomorrow.setHours(10, 0, 0, 0);
@@ -101,6 +108,7 @@ export default function RecommendationPage() {
       
       await api.post('/appointments', {
         serviceId: selectedServiceId,
+        specialistId: selectedSpecialistId,
         startTime: startTimeIso
       });
       
@@ -147,6 +155,12 @@ export default function RecommendationPage() {
 
           <Typography gutterBottom>Безболісність (Дискомфорт)</Typography>
           <Slider value={weights.discomfort} onChange={handleWeightChange('discomfort')} min={1} max={10} marks valueLabelDisplay="auto" />
+
+          <Typography gutterBottom>Важливість досвіду майстра</Typography>
+          <Slider
+            value={weights.experienceYears} onChange={handleWeightChange('experienceYears')} min={1} max={10} marks valueLabelDisplay="auto"
+            sx={{ mb: 2 }}
+          />
         </Box>
 
         <Button 
@@ -165,16 +179,24 @@ export default function RecommendationPage() {
 
       {results.length > 0 && (
         <Box>
-          <Typography variant="h5" gutterBottom>Топ рекомендацій для вас:</Typography>
+          <Typography variant="h5" gutterBottom>Топ рекомендацій для Вас:</Typography>
           <Grid container spacing={3}>
             {results.map((result) => (
-              <Grid size={{ xs: 12, md: 4 }} key={result.serviceId}>
+              <Grid size={{ xs: 12, md: 4 }} key={`${result.serviceId}-${result.specialistId}`}>
                 <Card elevation={result.rank === 1 ? 6 : 2} sx={{ border: result.rank === 1 ? '2px solid #1976d2' : 'none', position: 'relative', height: '100%', display: 'flex', flexDirection: 'column' }}>
                   {result.rank === 1 && (
                     <Chip label="Найкращий вибір" color="primary" sx={{ position: 'absolute', top: 10, right: 10 }} />
                   )}
                   <CardContent sx={{ pt: result.rank === 1 ? 4 : 2, flexGrow: 1 }}>
                     <Typography variant="h6">{result.rank}. {result.serviceName}</Typography>
+
+                    <Typography variant="body1" color="primary" sx={{ mt: 1 }}>
+                      Майстер: {result.specialistName}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Досвід роботи: {result.experienceYears} років
+                    </Typography>
+
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
                       Індекс відповідності: <strong>{(result.score * 100).toFixed(1)}%</strong>
                     </Typography>
@@ -185,7 +207,7 @@ export default function RecommendationPage() {
                       startIcon={<CalendarMonthIcon />}
                       fullWidth
                       sx={{ mt: 'auto' }}
-                      onClick={() => handleOpenBooking(result.serviceId)}
+                      onClick={() => handleOpenBooking(result.serviceId, result.specialistId)}
                     >
                       Записатись
                     </Button>

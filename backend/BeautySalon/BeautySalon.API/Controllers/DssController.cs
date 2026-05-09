@@ -4,8 +4,6 @@ using BeautySalon.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace BeautySalon.API.Controllers;
-
 [ApiController]
 [Route("api/[controller]")]
 public class DssController : ControllerBase
@@ -19,8 +17,6 @@ public class DssController : ControllerBase
         _calculator = new TopsisCalculator(); // to-do: inject via DI
     }
 
-    // GET: api/dss/problems
-    // Get all problems for dropdown selection in the frontend
     [HttpGet("problems")]
     public async Task<IActionResult> GetProblems()
     {
@@ -31,71 +27,63 @@ public class DssController : ControllerBase
         return Ok(problems);
     }
 
-    // POST: api/dss/recommend
-    // Main recommendation calculation endpoint
     [HttpPost("recommend")]
     public async Task<IActionResult> GetRecommendation([FromBody] DssRequestDto request)
     {
-        // Get all services that can solve the selected problem
-        // along with their effectiveness scores
-        var servicesForProblem = await _context.ServiceProblems
-            .Include(sp => sp.Service)
-            .Where(sp => sp.ProblemId == request.ProblemId)
+        Console.WriteLine($"ОТРИМАНА ВАГА ДОСВІДУ: {request.ExperienceWeight}");
+
+        // Get "Specialist-Service" combinations, where service solves chosen problem.
+        var serviceSpecialists = await _context.ServiceSpecialists
+            .Include(ss => ss.Service)
+                .ThenInclude(s => s.ServiceProblems)
+            .Include(ss => ss.Specialist)
+                .ThenInclude(s => s.User)
+            .Where(ss => ss.Service.ServiceProblems.Any(sp => sp.ProblemId == request.ProblemId))
             .ToListAsync();
 
-        if (servicesForProblem.Count == 0)
+        if (serviceSpecialists.Count == 0)
         {
-            return BadRequest("На жаль, у базі немає послуг для вирішення цієї проблеми.");
+            return BadRequest("На жаль, у базі немає майстрів або послуг для вирішення цієї проблеми.");
         }
 
-        // Forming alternatives for the TOPSIS calculation
         var alternatives = new List<Alternative>();
-        foreach (var sp in servicesForProblem)
+        foreach (var ss in serviceSpecialists)
         {
+            // Calculating effectiveness score for the service based on the problem
+            var problemLink = ss.Service.ServiceProblems.First(sp => sp.ProblemId == request.ProblemId);
+
             var alt = new Alternative
             {
-                ServiceId = sp.ServiceId,
-                ServiceName = sp.Service.Name
+                ServiceId = ss.ServiceId,
+                ServiceName = ss.Service.Name,
+                SpecialistId = ss.SpecialistId,
+                SpecialistName = ss.Specialist.User.FullName,
+                ExperienceYears = ss.Specialist.ExperienceYears
             };
 
-            // Filling criteria values for this service
-            alt.CriteriaValues.Add("Price", (double)sp.Service.Price);
-            alt.CriteriaValues.Add("Duration", sp.Service.DurationMinutes);
-            alt.CriteriaValues.Add("Effectiveness", sp.EffectivenessScore);
-            alt.CriteriaValues.Add("Discomfort", sp.Service.DiscomfortLevel);
+            // Filling criteria values for the alternative
+            alt.CriteriaValues.Add("Price", (double)ss.Service.Price);
+            alt.CriteriaValues.Add("Duration", ss.Service.DurationMinutes);
+            alt.CriteriaValues.Add("Effectiveness", problemLink.EffectivenessScore);
+            alt.CriteriaValues.Add("Discomfort", ss.Service.DiscomfortLevel);
+            alt.CriteriaValues.Add("Experience", ss.Specialist.ExperienceYears);
 
             alternatives.Add(alt);
         }
 
-        // Forming criteria weights based on user input
+        // Forming criteria list with weights and types
         var criteria = new List<Criterion>
         {
-            new()
-            {
-                Name = "Price", Weight = request.PriceWeight, 
-                Type = CriterionType.Cost
-            },
-            new()
-            {
-                Name = "Duration", Weight = request.DurationWeight, 
-                Type = CriterionType.Cost
-            },
-            new()
-            {
-                Name = "Discomfort", Weight = request.DiscomfortWeight, 
-                Type = CriterionType.Cost
-            },
-            new()
-            {
-                Name = "Effectiveness", Weight = request.EffectivenessWeight, 
-                Type = CriterionType.Benefit
-            }
+            new() { Name = "Price", Weight = request.PriceWeight, Type = CriterionType.Cost },
+            new() { Name = "Duration", Weight = request.DurationWeight, Type = CriterionType.Cost },
+            new() { Name = "Discomfort", Weight = request.DiscomfortWeight, Type = CriterionType.Cost },
+            new() { Name = "Effectiveness", Weight = request.EffectivenessWeight, Type = CriterionType.Benefit },
+            new() { Name = "Experience", Weight = request.ExperienceWeight, Type = CriterionType.Benefit }
         };
 
-        // Starting the TOPSIS calculation
         var recommendations = _calculator.Calculate(alternatives, criteria);
 
-        // Returning top 3 recommendations to the frontend
-        return Ok(recommendations.Take(3));
+        // Returning top 6 recommendations
+        return Ok(recommendations.Take(6));
     }
 }

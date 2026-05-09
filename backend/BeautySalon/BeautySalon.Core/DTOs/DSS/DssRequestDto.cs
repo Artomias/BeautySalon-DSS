@@ -2,6 +2,7 @@
 
 public class DssRequestDto
 {
+    // to-do: add multiple problem selection?
     public Guid ProblemId { get; set; }
 
     // Criteria importance scores (1 to 10)
@@ -9,4 +10,5 @@ public class DssRequestDto
     public double DurationWeight { get; set; }
     public double EffectivenessWeight { get; set; }
     public double DiscomfortWeight { get; set; }
+    public double ExperienceWeight { get; set; }
 }

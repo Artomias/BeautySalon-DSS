@@ -34,11 +34,10 @@ function Navigation() {
 
         {token && userRole !== '0' && (
           <>
-            <Button color="warning" component={Link} to="/recommend">Підбір послуги</Button>
             <Button color="inherit" component={Link} to="/my-bookings">Мої записи</Button>
           </>
         )}
-        
+        <Button color="warning" component={Link} to="/recommend">Підбір послуги</Button>
         {token && userRole === '0' && (
           <>
             <Button color="inherit" component={Link} to="/admin/appointments">Записи</Button>
