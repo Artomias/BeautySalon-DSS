@@ -30,8 +30,6 @@ public class DssController : ControllerBase
     [HttpPost("recommend")]
     public async Task<IActionResult> GetRecommendation([FromBody] DssRequestDto request)
     {
-        Console.WriteLine($"ОТРИМАНА ВАГА ДОСВІДУ: {request.ExperienceWeight}");
-
         // Get "Specialist-Service" combinations, where service solves chosen problem.
         var serviceSpecialists = await _context.ServiceSpecialists
             .Include(ss => ss.Service)
