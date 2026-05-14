@@ -18,7 +18,8 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
     [HttpGet("available-users")]
     public async Task<IActionResult> GetAvailableUsers()
     {
-        var existingSpecialistUserIds = await context.Specialists.Select(s => s.UserId).ToListAsync();
+        var existingSpecialistUserIds = await context.Specialists.Select(s => s.UserId)
+            .ToListAsync();
         var users = await context.Users
             .Where(u => !existingSpecialistUserIds.Contains(u.Id))
             .Select(u => new { u.Id, u.FullName, u.Email })
@@ -37,7 +38,7 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
             .Select(s => new {
                 s.Id,
                 s.UserId,
-                FullName = s.User.FullName,
+                s.User.FullName,
                 s.Bio,
                 s.ExperienceYears,
                 s.PhotoUrl
@@ -65,7 +66,7 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
     }
 
     // DELETE: api/specialists/{id}
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteSpecialist(Guid id)
     {
         var specialist = await context.Specialists.FindAsync(id);
@@ -101,30 +102,36 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
         var exists = await context.ServiceSpecialists
             .AnyAsync(ss => ss.ServiceId == dto.ServiceId && ss.SpecialistId == dto.SpecialistId);
 
-        if (!exists)
+        if (exists)
         {
-            context.ServiceSpecialists.Add(new ServiceSpecialist
-            {
-                ServiceId = dto.ServiceId,
-                SpecialistId = dto.SpecialistId
-            });
-            await context.SaveChangesAsync();
+            return Ok();
         }
+
+        context.ServiceSpecialists.Add(new ServiceSpecialist
+        {
+            ServiceId = dto.ServiceId,
+            SpecialistId = dto.SpecialistId
+        });
+        await context.SaveChangesAsync();
+
         return Ok();
     }
 
     // DELETE: api/specialists/links/{serviceId}/{specialistId}
-    [HttpDelete("links/{serviceId}/{specialistId}")]
+    [HttpDelete("links/{serviceId:guid}/{specialistId:guid}")]
     public async Task<IActionResult> DeleteLink(Guid serviceId, Guid specialistId)
     {
         var link = await context.ServiceSpecialists
             .FirstOrDefaultAsync(ss => ss.ServiceId == serviceId && ss.SpecialistId == specialistId);
 
-        if (link != null)
+        if (link == null)
         {
-            context.ServiceSpecialists.Remove(link);
-            await context.SaveChangesAsync();
+            return Ok();
         }
+
+        context.ServiceSpecialists.Remove(link);
+        await context.SaveChangesAsync();
+
         return Ok();
     }
 }

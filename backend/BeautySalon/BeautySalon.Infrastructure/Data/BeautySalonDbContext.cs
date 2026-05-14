@@ -23,6 +23,12 @@ public class BeautySalonDbContext(DbContextOptions<BeautySalonDbContext> options
         {
             entity.HasKey(e => e.Id);
 
+            entity.Property(e => e.Role)
+                .IsRequired()
+                .HasDefaultValue(0)
+                .HasConversion<string>()
+                .HasMaxLength(50);
+
             entity.Property(e => e.FullName)
                 .IsRequired()
                 .HasMaxLength(50);

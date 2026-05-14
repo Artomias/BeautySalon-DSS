@@ -14,7 +14,7 @@ public class ProblemsController(BeautySalonDbContext context) : ControllerBase
 {
     // GET: api/problems
     [HttpGet]
-    [AllowAnonymous] // Дозволяємо читати всім (для опитувальника)
+    [AllowAnonymous]
     public async Task<IActionResult> GetProblems()
     {
         return Ok(await context.Problems.ToListAsync());
@@ -31,7 +31,7 @@ public class ProblemsController(BeautySalonDbContext context) : ControllerBase
     }
 
     // DELETE: api/problems/{id}
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteProblem(Guid id)
     {
         var problem = await context.Problems.FindAsync(id);
@@ -90,7 +90,7 @@ public class ProblemsController(BeautySalonDbContext context) : ControllerBase
     }
 
     // DELETE: api/problems/links/{serviceId}/{problemId}
-    [HttpDelete("links/{serviceId}/{problemId}")]
+    [HttpDelete("links/{serviceId:guid}/{problemId:guid}")]
     public async Task<IActionResult> DeleteLink(Guid serviceId, Guid problemId)
     {
         var link = await context.ServiceProblems

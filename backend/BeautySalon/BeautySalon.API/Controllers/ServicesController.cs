@@ -69,7 +69,7 @@ public class ServicesController : ControllerBase
         return CreatedAtAction(nameof(GetServices), new { id = service.Id }, responseDto);
     }
 
-    [HttpPut("{id}")]
+    [HttpPut("{id:guid}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateService(Guid id, [FromBody] CreateServiceDto dto)
     {
@@ -88,11 +88,11 @@ public class ServicesController : ControllerBase
 
         await _context.SaveChangesAsync();
 
-        return NoContent();
+        return Ok();
     }
 
     // DELETE: api/services/{id}
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:guid}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteService(Guid id)
     {
@@ -106,6 +106,6 @@ public class ServicesController : ControllerBase
         _context.Services.Remove(service);
         await _context.SaveChangesAsync();
 
-        return NoContent();
+        return Ok();
     }
 }
