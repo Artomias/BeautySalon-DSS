@@ -1,5 +1,4 @@
 ﻿using BeautySalon.Core.DTOs.Auth;
-using BeautySalon.Core.DTOs.Service;
 using BeautySalon.Core.Entities;
 using BeautySalon.Core.Entities.Enums;
 using BeautySalon.Infrastructure.Data;
