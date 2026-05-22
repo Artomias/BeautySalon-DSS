@@ -6,6 +6,7 @@ import api from '../api/axios';
 export default function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -13,8 +14,10 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+
     if (password !== confirmPassword) {
-      setError("Паролі не співпадають!");
+      setError("Паролі не збігаються.");
       return;
     }
 
@@ -22,21 +25,36 @@ export default function RegisterPage() {
       await api.post('/auth/register', {
         fullName,
         email,
+        phone: phoneNumber,
         password
       });
       
-      alert("Реєстрація успішна! Тепер ви можете увійти.");
+      alert("Реєстрація успішна. Тепер ви можете авторизуватись.");
       navigate('/login');
     } catch (err: any) {
       console.error("Помилка реєстрації:", err);
-      setError(err.response?.data || "Не вдалося зареєструватися. Можливо, такий email вже існує.");
+      
+      const errorData = err.response?.data;
+
+      if (typeof errorData === 'object' && errorData !== null) {
+        if (errorData.errors) {
+          const messages = Object.values(errorData.errors).flat().join(' ');
+          setError(messages);
+        } else if (errorData.title) {
+          setError(errorData.title);
+        } else {
+          setError(JSON.stringify(errorData));
+        }
+      } else {
+        setError(errorData || "Не вдалося зареєструватися.");
+      }
     }
   };
 
   return (
     <Container maxWidth="sm" sx={{ mt: 8 }}>
       <Paper elevation={3} sx={{ p: 4 }}>
-        <Typography variant="h4" component="h1" gutterBottom align="center">
+        <Typography variant="h5" gutterBottom align="center">
           Реєстрація
         </Typography>
         
@@ -59,6 +77,15 @@ export default function RegisterPage() {
             fullWidth 
             value={email} 
             onChange={(e) => setEmail(e.target.value)} 
+          />
+          <TextField 
+            label="Номер телефону" 
+            type="phone" 
+            variant="outlined" 
+            required 
+            fullWidth 
+            value={phoneNumber} 
+            onChange={(e) => setPhoneNumber(e.target.value)} 
           />
           <TextField 
             label="Пароль" 
