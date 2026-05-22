@@ -34,7 +34,9 @@ export default function LoginPage() {
         <Container maxWidth="sm" sx={{ mt: 8 }}>
             <Paper elevation={3} sx={{ p: 4 }}>
                 <Box component="form" onSubmit={handleLogin} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <Typography variant="h5" align="center">Вхід у систему</Typography>
+                    <Typography variant="h5" gutterBottom sx={{ fontWeight: 'bold' }} align="center">
+                        Вхід у систему
+                    </Typography>
 
                     {error && <Alert severity="error">{error}</Alert>}
 

@@ -30,7 +30,7 @@ export default function SpecialistsCatalogPage() {
   return (
     <Container sx={{ mt: 4, mb: 8 }}>
       <Box sx={{ textAlign: 'center', mb: 6 }}>
-        <Typography variant="h3" gutterBottom sx={{ fontWeight: 'bold' }}>
+        <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>
           Наші спеціалісти
         </Typography>
         <Typography variant="h6" color="text.secondary">

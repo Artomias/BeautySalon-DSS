@@ -82,7 +82,7 @@ export default function CatalogPage() {
 
   return (
     <Container sx={{ mt: 4 }}>
-      <Typography variant="h4" gutterBottom>Каталог послуг</Typography>
+      <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>Каталог послуг</Typography>
       {loading ? (
         <CircularProgress />
       ) : (

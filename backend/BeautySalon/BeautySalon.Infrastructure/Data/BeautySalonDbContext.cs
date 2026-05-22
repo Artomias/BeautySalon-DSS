@@ -25,6 +25,7 @@ public class BeautySalonDbContext(DbContextOptions<BeautySalonDbContext> options
 
             entity.Property(e => e.Role)
                 .IsRequired()
+                .HasConversion<string>()
                 .HasMaxLength(50);
 
             entity.Property(e => e.FullName)
@@ -99,6 +100,7 @@ public class BeautySalonDbContext(DbContextOptions<BeautySalonDbContext> options
 
             entity.Property(e => e.Status)
                 .IsRequired()
+                .HasConversion<string>()
                 .HasMaxLength(50);
 
             // Restrict delete behavior to prevent cascading deletes

@@ -136,14 +136,14 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
     public async Task<ActionResult<IEnumerable<AppointmentResponseDto>>> GetAllAppointments()
     {
         var appointments = await context.Appointments
-            .Include(a => a.Service)
-            .Include(a => a.Specialist).ThenInclude(s => s.User)
             .OrderByDescending(a => a.StartTime)
             .Select(a => new AppointmentResponseDto
             {
                 Id = a.Id,
                 ServiceName = a.Service.Name,
-                SpecialistName = a.Specialist.User.FullName,
+                SpecialistName = a.Specialist != null && a.Specialist.User != null
+                    ? a.Specialist.User.FullName
+                    : "Невідомий майстер",
                 StartTime = a.StartTime,
                 EndTime = a.EndTime,
                 Status = a.Status
@@ -164,7 +164,6 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
         var appointment = await context.Appointments.FindAsync(id);
         if (appointment == null) return NotFound("Запис не знайдено.");
 
-        // Дозволяємо скасування, якщо це Адмін АБО якщо це запис самого клієнта
         if (userRole != "Admin" && appointment.ClientId.ToString() != userIdString)
         {
             return Forbid("Ви не можете скасувати чужий запис.");

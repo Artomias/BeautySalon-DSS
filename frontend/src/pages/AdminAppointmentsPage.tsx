@@ -75,7 +75,7 @@ export default function AdminAppointmentsPage() {
           </TableHead>
           <TableBody>
             {appointments.map((appointment) => (
-              <TableRow key="{appointment.id}">
+              <TableRow key={appointment.id}>
                 <TableCell>{formatDateTime(appointment.startTime)}</TableCell>
                 <TableCell>{appointment.serviceName}</TableCell>
                 <TableCell>{appointment.specialistName}</TableCell>

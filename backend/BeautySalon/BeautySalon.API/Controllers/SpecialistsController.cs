@@ -1,6 +1,6 @@
-﻿using BeautySalon.Core.DTOs;
-using BeautySalon.Core.DTOs.Specialist;
+﻿using BeautySalon.Core.DTOs.Specialist;
 using BeautySalon.Core.Entities;
+using BeautySalon.Core.Entities.Enums;
 using BeautySalon.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,10 +18,8 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
     [HttpGet("available-users")]
     public async Task<IActionResult> GetAvailableUsers()
     {
-        var existingSpecialistUserIds = await context.Specialists.Select(s => s.UserId)
-            .ToListAsync();
         var users = await context.Users
-            .Where(u => !existingSpecialistUserIds.Contains(u.Id))
+            .Where(u => u.Role == UserRole.Client)
             .Select(u => new { u.Id, u.FullName, u.Email })
             .ToListAsync();
 

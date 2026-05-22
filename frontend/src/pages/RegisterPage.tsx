@@ -54,7 +54,7 @@ export default function RegisterPage() {
   return (
     <Container maxWidth="sm" sx={{ mt: 8 }}>
       <Paper elevation={3} sx={{ p: 4 }}>
-        <Typography variant="h5" gutterBottom align="center">
+        <Typography variant="h5" gutterBottom sx={{ fontWeight: 'bold' }} align="center">
           Реєстрація
         </Typography>
         

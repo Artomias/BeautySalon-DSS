@@ -122,9 +122,9 @@ export default function RecommendationPage() {
 
   return (
     <Container sx={{ mt: 4, mb: 8 }}>
-      <Typography variant="h4" gutterBottom>Інтелектуальний підбір процедури</Typography>
+      <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>Інтелектуальний підбір процедури</Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Вкажіть, що вас турбує, та налаштуйте пріоритети. Наша система підтримки прийняття рішень підбере для вас ідеальний варіант.
+        Вкажіть, що Вас турбує, та налаштуйте пріоритети. Наша рекомендаційна система підбере для вас ідеальний варіант.
       </Typography>
 
       <Box sx={{ p: 4, bgcolor: 'background.paper', borderRadius: 2, boxShadow: 1, mb: 4 }}>
