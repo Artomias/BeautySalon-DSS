@@ -4,7 +4,7 @@ import CatalogPage from './pages/CatalogPage';
 import LoginPage from './pages/LoginPage';
 import AdminPage from './pages/AdminPage';
 import RecommendationPage from './pages/RecommendationPage';
-import MyBookingsPage from './pages/MyBookingsPage';
+import CabinetPage from './pages/CabinetPage';
 import AdminAppointmentsPage from './pages/AdminAppointmentsPage';
 import AdminDssPage from './pages/AdminDssPage';
 import AdminSpecialistsPage from './pages/AdminSpecialistsPage';
@@ -34,7 +34,7 @@ function Navigation() {
 
         {token && userRole !== '0' && (
           <>
-            <Button color="inherit" component={Link} to="/my-bookings">Мої записи</Button>
+            <Button color="inherit" component={Link} to="/my-bookings">Особистий кабінет</Button>
           </>
         )}
         <Button color="warning" component={Link} to="/recommend">Підбір послуги</Button>
@@ -67,7 +67,7 @@ function App() {
       <Routes>
         <Route path="/" element={<CatalogPage />} />
         <Route path="/recommend" element={<RecommendationPage/>} />
-        <Route path="/my-bookings" element={<MyBookingsPage/>} />
+        <Route path="/my-bookings" element={<CabinetPage/>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin/appointments" element={<AdminAppointmentsPage />} />
