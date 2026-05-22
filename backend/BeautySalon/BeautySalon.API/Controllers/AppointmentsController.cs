@@ -16,7 +16,6 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
 {
     // POST: api/appointments
     [HttpPost]
-    [HttpPost]
     public async Task<ActionResult<AppointmentResponseDto>> CreateAppointment(
         [FromBody] CreateAppointmentDto dto)
     {
@@ -156,7 +155,7 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
 
     // PATCH: api/appointments/{id}/cancel
     // Cancel appointment (Admin or Client who made the appointment)
-    [HttpPatch("{id}/cancel")]
+    [HttpPatch("{id:guid}/cancel")]
     public async Task<IActionResult> CancelAppointment(Guid id)
     {
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -184,7 +183,7 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
 
     // PATCH: api/appointments/{id}/complete
     // Complete appointment (Admin only)
-    [HttpPatch("{id}/complete")]
+    [HttpPatch("{id:guid}/complete")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> CompleteAppointment(Guid id)
     {

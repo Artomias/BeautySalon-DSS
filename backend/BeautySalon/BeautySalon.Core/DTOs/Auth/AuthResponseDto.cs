@@ -1,6 +1,6 @@
 ﻿using BeautySalon.Core.Entities.Enums;
 
-namespace BeautySalon.Core.DTOs.Service;
+namespace BeautySalon.Core.DTOs.Auth;
 
 public class AuthResponseDto
 {
