@@ -58,7 +58,7 @@ export default function CatalogPage() {
 
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(10, 0, 0, 0);
+    tomorrow.setHours(12, 0, 0, 0);
     setAppointmentTime(tomorrow.toISOString().slice(0, 16)); 
     setOpenAppointmentDialog(true);
   };
@@ -76,7 +76,20 @@ export default function CatalogPage() {
       setSnackbarMessage("Ви успішно записалися на процедуру!");
     } catch (error: any) {
       console.error("Помилка бронювання:", error);
-      alert(error.response?.data || "Не вдалося створити запис. Перевірте час або підключення.");
+      const errorData = error.response?.data;
+
+      if (typeof errorData === 'object' && errorData !== null) {
+        if (errorData.errors) {
+          const messages = Object.values(errorData.errors).flat().join('\n');
+          alert(messages);
+        } else if (errorData.title) {
+          alert(errorData.title);
+        } else {
+          alert(JSON.stringify(errorData));
+        }
+      } else {
+        alert(errorData || "Не вдалося створити запис.");
+      }
     }
   };
 

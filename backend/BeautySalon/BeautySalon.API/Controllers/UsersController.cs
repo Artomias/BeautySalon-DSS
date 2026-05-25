@@ -39,7 +39,7 @@ namespace BeautySalon.API.Controllers
             });
         }
 
-        // PUT: api/auth/profile
+        // PUT: api/profile
         [HttpPut]
         [Authorize]
         public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)

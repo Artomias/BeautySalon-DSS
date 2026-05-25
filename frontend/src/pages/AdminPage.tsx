@@ -163,7 +163,7 @@ export default function AdminPage() {
       </TableContainer>
 
       <Dialog open={openDialog} onClose={handleCloseDialog} fullWidth maxWidth="sm">
-        <DialogTitle>{editingId ? 'Редагувати послугу' : 'Додати нову послугу'}</DialogTitle>
+        <DialogTitle color="textPrimary">{editingId ? 'Редагувати послугу' : 'Додати нову послугу'}</DialogTitle>
         <DialogContent>
           <Box component="form" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
             <TextField label="Назва" name="name" value={formData.name} onChange={handleChange} fullWidth required />

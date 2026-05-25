@@ -95,7 +95,7 @@ export default function RecommendationPage() {
     setSelectedSpecialistId(specialistId);
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(10, 0, 0, 0);
+    tomorrow.setHours(12, 0, 0, 0);
     // YYYY-MM-DDTHH:mm format
     setAppointmentTime(tomorrow.toISOString().slice(0, 16)); 
     setOpenAppointmentDialog(true);
@@ -116,7 +116,20 @@ export default function RecommendationPage() {
       setSnackbarMessage("Ви успішно записалися на процедуру!");
     } catch (error: any) {
       console.error("Помилка бронювання:", error);
-      alert(error.response?.data || "Не вдалося створити запис. Перевірте підключення.");
+      const errorData = error.response?.data;
+
+      if (typeof errorData === 'object' && errorData !== null) {
+        if (errorData.errors) {
+          const messages = Object.values(errorData.errors).flat().join('\n');
+          alert(messages);
+        } else if (errorData.title) {
+          alert(errorData.title);
+        } else {
+          alert(JSON.stringify(errorData));
+        }
+      } else {
+        alert(errorData || "Не вдалося створити запис.");
+      }
     }
   };
 
@@ -129,7 +142,7 @@ export default function RecommendationPage() {
 
       <Box sx={{ p: 4, bgcolor: 'background.paper', borderRadius: 2, boxShadow: 1, mb: 4 }}>
         <FormControl fullWidth sx={{ mb: 4 }}>
-          <InputLabel>Що вас турбує?</InputLabel>
+          <InputLabel>Що Вас турбує?</InputLabel>
           <Select
             value={selectedProblem}
             label="Що вас турбує?"
@@ -173,7 +186,7 @@ export default function RecommendationPage() {
           onClick={handleCalculate}
           disabled={loading || !selectedProblem}
         >
-          {loading ? <CircularProgress size={24} color="inherit" /> : "Підібрати ідеальну послугу"}
+          {loading ? <CircularProgress size={24} color="inherit" /> : "Підібрати послугу"}
         </Button>
       </Box>
 

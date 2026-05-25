@@ -170,7 +170,7 @@ export default function AdminDssPage() {
                     <TableRow key={`${l.serviceId}-${l.problemId}`}>
                       <TableCell>{l.serviceName}</TableCell>
                       <TableCell>{l.problemName}</TableCell>
-                      <TableCell align="center"><strong>{l.effectivenessScore} / 10</strong></TableCell>
+                      <TableCell align="center"><strong>{l.effectivenessScore}</strong></TableCell>
                       <TableCell align="right">
                         <IconButton size="small" color="error" onClick={() => handleDeleteLink(l.serviceId, l.problemId)}>
                           <DeleteIcon fontSize="small" />

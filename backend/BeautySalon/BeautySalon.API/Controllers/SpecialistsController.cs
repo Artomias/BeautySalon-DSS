@@ -63,6 +63,26 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
         return Ok();
     }
 
+    // PUT: api/specialists/{id}
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> UpdateSpecialist(Guid id, [FromBody] UpdateSpecialistDto dto)
+    {
+        var specialist = await context.Specialists.FindAsync(id);
+
+        if (specialist == null)
+        {
+            return NotFound("Майстра не знайдено.");
+        }
+
+        specialist.Bio = dto.Bio;
+        specialist.ExperienceYears = dto.ExperienceYears;
+        specialist.PhotoUrl = dto.PhotoUrl;
+
+        await context.SaveChangesAsync();
+
+        return Ok(new { message = "Профіль успішно оновлено." });
+    }
+
     // DELETE: api/specialists/{id}
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteSpecialist(Guid id)
@@ -77,6 +97,7 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
 
     // GET: api/specialists/links
     [HttpGet("links")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetLinks()
     {
         var links = await context.ServiceSpecialists

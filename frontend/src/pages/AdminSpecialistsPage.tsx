@@ -8,6 +8,7 @@ import {
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import EditIcon from '@mui/icons-material/Edit'; // ДОДАНО ІМПОРТ
 import api from '../api/axios';
 
 interface User { id: string; fullName: string; email: string; }
@@ -32,7 +33,14 @@ export default function AdminSpecialistsPage() {
   const [openNewUserDialog, setOpenNewUserDialog] = useState(false);
   const [newUserFullName, setNewUserFullName] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPhone, setNewUserPhone] = useState('');
   const [newUserPassword, setNewUserPassword] = useState('');
+
+  const [openEditDialog, setOpenEditDialog] = useState(false);
+  const [editingSpecialistId, setEditingSpecialistId] = useState('');
+  const [editBio, setEditBio] = useState('');
+  const [editExperience, setEditExperience] = useState<number>(0);
+  const [editPhotoUrl, setEditPhotoUrl] = useState('');
 
   const fetchData = async () => {
     try {
@@ -60,7 +68,7 @@ export default function AdminSpecialistsPage() {
         userId: selectedUser, 
         bio: bio, 
         experienceYears: experience,
-        photoUrl: photoUrl
+        photoUrl: photoUrl.trim() === '' ? null : photoUrl
       });
       setSelectedUser('');
       setBio('');
@@ -80,6 +88,29 @@ export default function AdminSpecialistsPage() {
       } catch (error) {
         alert("Помилка видалення.");
       }
+    }
+  };
+
+  const handleOpenEditDialog = (specialist: Specialist) => {
+    setEditingSpecialistId(specialist.id);
+    setEditBio(specialist.bio || '');
+    setEditExperience(specialist.experienceYears || 0);
+    setEditPhotoUrl(specialist.photoUrl || '');
+    setOpenEditDialog(true);
+  };
+
+  const handleUpdateSpecialist = async () => {
+    try {
+      await api.put(`/specialists/${editingSpecialistId}`, {
+        bio: editBio,
+        experienceYears: editExperience,
+        photoUrl: editPhotoUrl.trim() === '' ? null : editPhotoUrl
+      });
+      setOpenEditDialog(false);
+      fetchData();
+    } catch (error) {
+      console.error("Помилка оновлення майстра:", error);
+      alert("Не вдалося оновити інформацію про майстра.");
     }
   };
 
@@ -112,19 +143,34 @@ export default function AdminSpecialistsPage() {
       await api.post('/auth/register', {
         fullName: newUserFullName,
         email: newUserEmail,
-        password: newUserPassword
+        password: newUserPassword,
+        phone: newUserPhone
       });
       
       setOpenNewUserDialog(false);
       setNewUserFullName('');
       setNewUserEmail('');
+      setNewUserPhone('');
       setNewUserPassword('');
       
       fetchData();
       alert("Нового користувача успішно створено! Оберіть його у списку.");
     } catch (error: any) {
       console.error("Помилка створення користувача:", error);
-      alert(error.response?.data || "Не вдалося створити користувача.");
+      const errorData = error.response?.data;
+
+      if (typeof errorData === 'object' && errorData !== null) {
+        if (errorData.errors) {
+          const messages = Object.values(errorData.errors).flat().join('\n');
+          alert(messages);
+        } else if (errorData.title) {
+          alert(errorData.title);
+        } else {
+          alert(JSON.stringify(errorData));
+        }
+      } else {
+        alert(errorData || "Не вдалося створити користувача.");
+      }
     }
   };
 
@@ -188,7 +234,10 @@ export default function AdminSpecialistsPage() {
                         <strong>{s.fullName}</strong><br/>
                         <Typography variant="caption" color="text.secondary">Досвід: {s.experienceYears} р. | {s.bio}</Typography>
                       </TableCell>
-                      <TableCell align="right">
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        <IconButton size="small" color="primary" onClick={() => handleOpenEditDialog(s)}>
+                          <EditIcon fontSize="small" />
+                        </IconButton>
                         <IconButton size="small" color="error" onClick={() => handleDeleteSpecialist(s.id)}>
                           <DeleteIcon fontSize="small" />
                         </IconButton>
@@ -257,19 +306,23 @@ export default function AdminSpecialistsPage() {
       </Grid>
 
       <Dialog open={openNewUserDialog} onClose={() => setOpenNewUserDialog(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 'bold' }}>Створити нового користувача</DialogTitle>
+        <DialogTitle color="textPrimary" sx={{ fontWeight: 'bold' }}>Створити нового користувача</DialogTitle>
         <DialogContent>
           <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant="body2" color="text.secondary">
               Цей акаунт можна буде одразу зробити майстром.
             </Typography>
             <TextField 
-              label="ПІБ" fullWidth required 
+              label="Повне ім'я" fullWidth required 
               value={newUserFullName} onChange={(e) => setNewUserFullName(e.target.value)} 
             />
             <TextField 
               label="Email" type="email" fullWidth required 
               value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} 
+            />
+            <TextField
+              label="Телефон" type="phone" fullWidth 
+              value={newUserPhone} onChange={(e) => setNewUserPhone(e.target.value)} 
             />
             <TextField 
               label="Пароль" type="password" fullWidth required 
@@ -280,6 +333,31 @@ export default function AdminSpecialistsPage() {
         <DialogActions>
           <Button onClick={() => setOpenNewUserDialog(false)} color="inherit">Скасувати</Button>
           <Button onClick={handleCreateNewUser} variant="contained" color="primary">Створити</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={openEditDialog} onClose={() => setOpenEditDialog(false)} maxWidth="xs" fullWidth>
+        <DialogTitle color="textPrimary" sx={{ fontWeight: 'bold' }}>Редагувати майстра</DialogTitle>
+        <DialogContent>
+          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <TextField 
+              label="Біографія (спеціалізація)" fullWidth multiline rows={3}
+              value={editBio} onChange={(e) => setEditBio(e.target.value)} 
+            />
+            <TextField 
+              label="Досвід (років)" type="number" fullWidth 
+              slotProps={{ htmlInput: { min: 0, max: 50 } }}
+              value={editExperience} onChange={(e) => setEditExperience(Number(e.target.value))} 
+            />
+            <TextField 
+              label="Посилання на фото (URL)" fullWidth 
+              value={editPhotoUrl} onChange={(e) => setEditPhotoUrl(e.target.value)} 
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenEditDialog(false)} color="inherit">Скасувати</Button>
+          <Button onClick={handleUpdateSpecialist} variant="contained" color="primary">Зберегти</Button>
         </DialogActions>
       </Dialog>
     </Container>
