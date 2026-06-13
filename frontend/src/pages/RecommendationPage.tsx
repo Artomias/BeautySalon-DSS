@@ -137,7 +137,7 @@ export default function RecommendationPage() {
     <Container sx={{ mt: 4, mb: 8 }}>
       <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>Інтелектуальний підбір процедури</Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Вкажіть, що Вас турбує, та налаштуйте пріоритети. Наша рекомендаційна система підбере для вас ідеальний варіант.
+        Вкажіть, що Вас турбує, та налаштуйте пріоритети. Наша система зможе надати Вам рекомендації.
       </Typography>
 
       <Box sx={{ p: 4, bgcolor: 'background.paper', borderRadius: 2, boxShadow: 1, mb: 4 }}>
@@ -169,7 +169,7 @@ export default function RecommendationPage() {
           <Typography gutterBottom>Безболісність (Дискомфорт)</Typography>
           <Slider value={weights.discomfort} onChange={handleWeightChange('discomfort')} min={1} max={10} marks valueLabelDisplay="auto" />
 
-          <Typography gutterBottom>Важливість досвіду майстра</Typography>
+          <Typography gutterBottom>Досвід майстра</Typography>
           <Slider
             value={weights.experienceYears} onChange={handleWeightChange('experienceYears')} min={1} max={10} marks valueLabelDisplay="auto"
             sx={{ mb: 2 }}

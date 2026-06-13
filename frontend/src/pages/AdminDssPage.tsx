@@ -97,7 +97,7 @@ export default function AdminDssPage() {
             <Typography variant="h6" gutterBottom>Типи проблем клієнтів</Typography>
             <Box sx={{ display: 'flex', gap: 1, mb: 3 }}>
               <TextField 
-                size="small" fullWidth label="Нова проблема (напр. Акне)" 
+                size="small" fullWidth label="Нова проблема" 
                 value={newProblemName} onChange={(e) => setNewProblemName(e.target.value)} 
               />
               <Button variant="contained" onClick={handleAddProblem}><AddIcon /></Button>
@@ -124,20 +124,20 @@ export default function AdminDssPage() {
 
         <Grid size={{ xs: 12, md: 7 }}>
           <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom>Оцінка ефективності (Послуга ↔ Проблема)</Typography>
+            <Typography variant="h6" gutterBottom>Оцінка ефективності послуг</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               Встановіть, наскільки ефективно конкретна послуга вирішує певну проблему (від 1 до 10).
             </Typography>
 
             <Box sx={{ display: 'flex', gap: 2, mb: 3, alignItems: 'center', flexWrap: 'wrap' }}>
-              <FormControl size="small" sx={{ minWidth: 150, flexGrow: 1 }}>
+              <FormControl size="small" sx={{ width: 150 }}>
                 <InputLabel>Послуга</InputLabel>
                 <Select value={selectedService} label="Послуга" onChange={(e) => setSelectedService(e.target.value)}>
                   {services.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
                 </Select>
               </FormControl>
 
-              <FormControl size="small" sx={{ minWidth: 150, flexGrow: 1 }}>
+              <FormControl size="small" sx={{ width: 150 }}>
                 <InputLabel>Проблема</InputLabel>
                 <Select value={selectedProblem} label="Проблема" onChange={(e) => setSelectedProblem(e.target.value)}>
                   {problems.map(p => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}

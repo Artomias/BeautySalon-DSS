@@ -81,7 +81,7 @@ export default function AdminSpecialistsPage() {
   };
 
   const handleDeleteSpecialist = async (id: string) => {
-    if (window.confirm("Видалити цього майстра? Всі його зв'язки з послугами також будуть видалені.")) {
+    if (window.confirm("Видалити цього спеціаліста? Всі його зв'язки з послугами також будуть видалені.")) {
       try {
         await api.delete(`/specialists/${id}`);
         fetchData();
@@ -109,8 +109,8 @@ export default function AdminSpecialistsPage() {
       setOpenEditDialog(false);
       fetchData();
     } catch (error) {
-      console.error("Помилка оновлення майстра:", error);
-      alert("Не вдалося оновити інформацію про майстра.");
+      console.error("Помилка оновлення спеціаліста:", error);
+      alert("Не вдалося оновити інформацію про спеціаліста.");
     }
   };
 
@@ -183,7 +183,7 @@ export default function AdminSpecialistsPage() {
           <Paper sx={{ p: 3, mb: 4 }}>
             <Typography variant="h6" gutterBottom>Профілі спеціалістів</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Оберіть зареєстрованого користувача, щоб надати йому профіль майстра.
+              Оберіть зареєстрованого користувача, щоб надати йому профіль спеціаліста.
             </Typography>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3 }}>
@@ -252,20 +252,20 @@ export default function AdminSpecialistsPage() {
 
         <Grid size={{ xs: 12, md: 7 }}>
           <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom>Навички (Послуга ↔ Майстер)</Typography>
+            <Typography variant="h6" gutterBottom>Послуги спеціалістів</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               Встановіть, які процедури може виконувати конкретний фахівець.
             </Typography>
 
             <Box sx={{ display: 'flex', gap: 2, mb: 3, alignItems: 'center', flexWrap: 'wrap' }}>
-              <FormControl size="small" sx={{ minWidth: 180, flexGrow: 1 }}>
-                <InputLabel>Майстер</InputLabel>
-                <Select value={selectedSpecialistLink} label="Майстер" onChange={(e) => setSelectedSpecialistLink(e.target.value)}>
+              <FormControl size="small" sx={{ width: 212 }}>
+                <InputLabel>Спеціаліст</InputLabel>
+                <Select value={selectedSpecialistLink} label="Спеціаліст" onChange={(e) => setSelectedSpecialistLink(e.target.value)}>
                   {specialists.map(s => <MenuItem key={s.id} value={s.id}>{s.fullName}</MenuItem>)}
                 </Select>
               </FormControl>
 
-              <FormControl size="small" sx={{ minWidth: 180, flexGrow: 1 }}>
+              <FormControl size="small" sx={{ width: 212 }}>
                 <InputLabel>Послуга</InputLabel>
                 <Select value={selectedServiceLink} label="Послуга" onChange={(e) => setSelectedServiceLink(e.target.value)}>
                   {services.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
@@ -281,7 +281,7 @@ export default function AdminSpecialistsPage() {
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell><strong>Майстер</strong></TableCell>
+                    <TableCell><strong>Спеціаліст</strong></TableCell>
                     <TableCell><strong>Послуга</strong></TableCell>
                     <TableCell align="right"><strong>Дії</strong></TableCell>
                   </TableRow>
@@ -337,7 +337,7 @@ export default function AdminSpecialistsPage() {
       </Dialog>
 
       <Dialog open={openEditDialog} onClose={() => setOpenEditDialog(false)} maxWidth="xs" fullWidth>
-        <DialogTitle color="textPrimary" sx={{ fontWeight: 'bold' }}>Редагувати майстра</DialogTitle>
+        <DialogTitle color="textPrimary" sx={{ fontWeight: 'bold' }}>Редагувати спеціаліста</DialogTitle>
         <DialogContent>
           <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <TextField 
