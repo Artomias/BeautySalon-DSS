@@ -95,7 +95,7 @@ export default function RecommendationPage() {
     setSelectedSpecialistId(specialistId);
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(10, 0, 0, 0);
+    tomorrow.setHours(12, 0, 0, 0);
     // YYYY-MM-DDTHH:mm format
     setAppointmentTime(tomorrow.toISOString().slice(0, 16)); 
     setOpenAppointmentDialog(true);
@@ -116,7 +116,20 @@ export default function RecommendationPage() {
       setSnackbarMessage("Ви успішно записалися на процедуру!");
     } catch (error: any) {
       console.error("Помилка бронювання:", error);
-      alert(error.response?.data || "Не вдалося створити запис. Перевірте підключення.");
+      const errorData = error.response?.data;
+
+      if (typeof errorData === 'object' && errorData !== null) {
+        if (errorData.errors) {
+          const messages = Object.values(errorData.errors).flat().join('\n');
+          alert(messages);
+        } else if (errorData.title) {
+          alert(errorData.title);
+        } else {
+          alert(JSON.stringify(errorData));
+        }
+      } else {
+        alert(errorData || "Не вдалося створити запис.");
+      }
     }
   };
 
@@ -124,12 +137,12 @@ export default function RecommendationPage() {
     <Container sx={{ mt: 4, mb: 8 }}>
       <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>Інтелектуальний підбір процедури</Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Вкажіть, що Вас турбує, та налаштуйте пріоритети. Наша рекомендаційна система підбере для вас ідеальний варіант.
+        Вкажіть, що Вас турбує, та налаштуйте пріоритети. Наша система зможе надати Вам рекомендації.
       </Typography>
 
       <Box sx={{ p: 4, bgcolor: 'background.paper', borderRadius: 2, boxShadow: 1, mb: 4 }}>
         <FormControl fullWidth sx={{ mb: 4 }}>
-          <InputLabel>Що вас турбує?</InputLabel>
+          <InputLabel>Що Вас турбує?</InputLabel>
           <Select
             value={selectedProblem}
             label="Що вас турбує?"
@@ -156,7 +169,7 @@ export default function RecommendationPage() {
           <Typography gutterBottom>Безболісність (Дискомфорт)</Typography>
           <Slider value={weights.discomfort} onChange={handleWeightChange('discomfort')} min={1} max={10} marks valueLabelDisplay="auto" />
 
-          <Typography gutterBottom>Важливість досвіду майстра</Typography>
+          <Typography gutterBottom>Досвід майстра</Typography>
           <Slider
             value={weights.experienceYears} onChange={handleWeightChange('experienceYears')} min={1} max={10} marks valueLabelDisplay="auto"
             sx={{ mb: 2 }}
@@ -173,7 +186,7 @@ export default function RecommendationPage() {
           onClick={handleCalculate}
           disabled={loading || !selectedProblem}
         >
-          {loading ? <CircularProgress size={24} color="inherit" /> : "Підібрати ідеальну послугу"}
+          {loading ? <CircularProgress size={24} color="inherit" /> : "Підібрати послугу"}
         </Button>
       </Box>
 

@@ -84,7 +84,7 @@ export default function CabinetPage() {
 
   const handleProfileSave = async () => {
     try {
-      await api.put('/auth/profile', editForm);
+      await api.put('/users', editForm);
       setProfile(prev => prev ? { ...prev, ...editForm } : null);
       setIsEditing(false);
       setNotification('Профіль успішно оновлено!');
@@ -165,7 +165,6 @@ export default function CabinetPage() {
                   value={profile.email}
                   slotProps={{ input: { readOnly: true } }}
                   variant="filled"
-                  helperText="Електронну пошту неможливо змінити."
                 />
               </Grid>
             </Grid>
