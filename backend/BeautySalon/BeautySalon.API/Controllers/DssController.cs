@@ -4,6 +4,8 @@ using BeautySalon.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+namespace BeautySalon.API.Controllers;
+
 [ApiController]
 [Route("api/[controller]")]
 public class DssController : ControllerBase
@@ -30,36 +32,47 @@ public class DssController : ControllerBase
     [HttpPost("recommend")]
     public async Task<IActionResult> GetRecommendation([FromBody] DssRequestDto request)
     {
-        // Get "Specialist-Service" combinations, where service solves chosen problem.
-        var serviceSpecialists = await _context.ServiceSpecialists
+        var query = _context.ServiceSpecialists
             .Include(ss => ss.Service)
                 .ThenInclude(s => s.ServiceProblems)
             .Include(ss => ss.Specialist)
                 .ThenInclude(s => s.User)
-            .Where(ss => ss.Service.ServiceProblems.Any(sp => sp.ProblemId == request.ProblemId))
-            .ToListAsync();
+            .Where(ss => ss.Service.ServiceProblems.Any(sp => sp.ProblemId == request.ProblemId));
+
+        if (request.MaxPrice.HasValue)
+        {
+            query = query.Where(ss => ss.Service.Price <= request.MaxPrice.Value);
+        }
+
+        if (request.MaxDuration.HasValue)
+        {
+            query = query.Where(ss => ss.Service.DurationMinutes <= request.MaxDuration.Value);
+        }
+
+        var serviceSpecialists = await query.ToListAsync();
 
         if (serviceSpecialists.Count == 0)
         {
-            return BadRequest("На жаль, у базі немає майстрів або послуг для вирішення цієї проблеми.");
+            return BadRequest("На жаль, за вашими критеріями та обмеженнями не знайдено жодної послуги.");
         }
 
         var alternatives = new List<Alternative>();
         foreach (var ss in serviceSpecialists)
         {
-            // Calculating effectiveness score for the service based on the problem
             var problemLink = ss.Service.ServiceProblems.First(sp => sp.ProblemId == request.ProblemId);
 
             var alt = new Alternative
             {
                 ServiceId = ss.ServiceId,
                 ServiceName = ss.Service.Name,
+                ServiceDescription = ss.Service.Description,
+                Price = ss.Service.Price,
+                DurationMinutes = ss.Service.DurationMinutes,
                 SpecialistId = ss.SpecialistId,
                 SpecialistName = ss.Specialist.User.FullName,
                 ExperienceYears = ss.Specialist.ExperienceYears
             };
 
-            // Filling criteria values for the alternative
             alt.CriteriaValues.Add("Price", (double)ss.Service.Price);
             alt.CriteriaValues.Add("Duration", ss.Service.DurationMinutes);
             alt.CriteriaValues.Add("Effectiveness", problemLink.EffectivenessScore);
@@ -69,7 +82,6 @@ public class DssController : ControllerBase
             alternatives.Add(alt);
         }
 
-        // Forming criteria list with weights and types
         var criteria = new List<Criterion>
         {
             new() { Name = "Price", Weight = request.PriceWeight, Type = CriterionType.Cost },
@@ -81,7 +93,6 @@ public class DssController : ControllerBase
 
         var recommendations = _calculator.Calculate(alternatives, criteria);
 
-        // Returning top 6 recommendations
-        return Ok(recommendations.Take(6));
+        return Ok(recommendations.Take(3));
     }
 }

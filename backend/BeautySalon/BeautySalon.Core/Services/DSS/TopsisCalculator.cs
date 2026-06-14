@@ -1,5 +1,6 @@
 ﻿using BeautySalon.Core.DTOs.DSS;
-using BeautySalon.Core.Services.DSS;
+
+namespace BeautySalon.Core.Services.DSS;
 
 public class TopsisCalculator
 {
@@ -27,7 +28,7 @@ public class TopsisCalculator
 
         foreach (var criterion in criteria)
         {
-            var denominator = Math.Sqrt(alternatives.Sum(a => 
+            var denominator = Math.Sqrt(alternatives.Sum(a =>
                 Math.Pow(a.CriteriaValues[criterion.Name], 2)));
 
             foreach (var alt in alternatives)
@@ -90,6 +91,9 @@ public class TopsisCalculator
             {
                 ServiceId = alt.ServiceId,
                 ServiceName = alt.ServiceName,
+                ServiceDescription = alt.ServiceDescription,
+                Price = alt.Price,
+                DurationMinutes = alt.DurationMinutes,
                 SpecialistId = alt.SpecialistId,
                 SpecialistName = alt.SpecialistName,
                 ExperienceYears = alt.ExperienceYears,
