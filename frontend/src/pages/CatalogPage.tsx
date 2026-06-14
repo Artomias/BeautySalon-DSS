@@ -4,7 +4,7 @@ import {
   Card, CardContent, Typography, Grid, Container, CircularProgress,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, 
   Snackbar, Alert, InputAdornment, Button, Box,
-  FormControl, InputLabel, Select, MenuItem, Paper, Divider
+  FormControl, InputLabel, Select, MenuItem, Paper
 } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FilterAltIcon from '@mui/icons-material/FilterAlt';
@@ -28,7 +28,6 @@ export default function CatalogPage() {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   
-  // Стани для фільтрації
   const [minPrice, setMinPrice] = useState<number | ''>('');
   const [maxPrice, setMaxPrice] = useState<number | ''>('');
   const [maxDuration, setMaxDuration] = useState<number | ''>('');
@@ -41,18 +40,15 @@ export default function CatalogPage() {
   const [appointmentTime, setAppointmentTime] = useState<string>('');
   const [snackbarMessage, setSnackbarMessage] = useState('');
 
-  // Завантаження проблем для фільтра (один раз при старті)
   useEffect(() => {
     api.get('/problems')
       .then(res => setProblems(res.data))
       .catch(err => console.error("Помилка завантаження проблем:", err));
   }, []);
 
-  // Функція завантаження каталогу з урахуванням фільтрів
   const fetchServices = () => {
     setLoading(true);
     
-    // Формуємо об'єкт параметрів лише з тими полями, які заповнені
     const params: any = {};
     if (minPrice !== '') params.minPrice = minPrice;
     if (maxPrice !== '') params.maxPrice = maxPrice;
@@ -70,10 +66,8 @@ export default function CatalogPage() {
       });
   };
 
-  // Завантажуємо каталог при першому рендері
   useEffect(() => {
     fetchServices();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleResetFilters = () => {
@@ -82,7 +76,6 @@ export default function CatalogPage() {
     setMaxDuration('');
     setSelectedFilterProblemId('');
     
-    // Одразу завантажуємо повний список після скидання
     setLoading(true);
     api.get('/services')
       .then(res => { setServices(res.data); setLoading(false); })
@@ -166,12 +159,11 @@ export default function CatalogPage() {
     <Container sx={{ mt: 4, mb: 8 }}>
       <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>Каталог послуг</Typography>
       
-      {/* ПАНЕЛЬ ФІЛЬТРАЦІЇ */}
       <Paper elevation={2} sx={{ p: 3, mb: 4 }}>
         <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <FilterAltIcon color="primary" /> Фільтри
         </Typography>
-        <Grid container spacing={2} alignItems="center">
+        <Grid container spacing={2} sx={{ alignItems: 'center' }}>
           <Grid size={{ xs: 12, sm: 6, md: 2 }}>
             <TextField
               size="small" fullWidth label="Мін. ціна (грн)" type="number"
@@ -219,7 +211,6 @@ export default function CatalogPage() {
         </Grid>
       </Paper>
 
-      {/* КАТАЛОГ */}
       {loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', mt: 5 }}>
           <CircularProgress />
@@ -246,7 +237,7 @@ export default function CatalogPage() {
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                     {service.description}
                   </Typography>
-                  <Typography variant="body1">
+                  <Typography variant="body1" sx={{ mt: 'auto' }}>
                     <strong>Ціна:</strong> {service.price} грн
                   </Typography>
                   
@@ -271,7 +262,6 @@ export default function CatalogPage() {
         </Grid>
       )}
 
-      {/* МОДАЛЬНЕ ВІКНО ЗАПИСУ */}
       <Dialog open={openAppointmentDialog} onClose={() => setOpenAppointmentDialog(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ color: 'text.primary', fontWeight: 'bold' }}>
           Вибір часу візиту

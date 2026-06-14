@@ -28,4 +28,7 @@ public class DssRequestDto
     [Required]
     [Range(1, 10, ErrorMessage = "Вага критерію повинна бути від в діапазоні 1 до 10.")]
     public double ExperienceWeight { get; set; }
+
+    public decimal? MaxPrice { get; set; }
+    public int? MaxDuration { get; set; }
 }
