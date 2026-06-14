@@ -14,8 +14,14 @@ export default function LoginPage() {
       e.preventDefault();
       setError('');
 
+      const trimmedEmail = email.trim();
+      if (!trimmedEmail || !password) {
+          setError('Будь ласка, заповніть всі поля.');
+          return;
+      }
+
       try {
-            const response = await api.post('/auth/login', { email, password });
+            const response = await api.post('/auth/login', { email: trimmedEmail, password });
 
             localStorage.setItem('token', response.data.token);
             localStorage.setItem('userRole', response.data.role.toString());

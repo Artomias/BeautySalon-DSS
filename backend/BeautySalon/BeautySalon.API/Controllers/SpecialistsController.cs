@@ -58,6 +58,21 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
             ExperienceYears = dto.ExperienceYears,
             PhotoUrl = dto.PhotoUrl
         };
+
+        var user = await context.Users.FindAsync(dto.UserId);
+        if (user == null)
+        {
+            return NotFound();
+        }
+
+        var existingSpecialist = await context.Specialists.AnyAsync(s => s.UserId == dto.UserId);
+        if (existingSpecialist)
+        {
+            return BadRequest("Цей користувач вже є майстром.");
+        }
+
+        user.Role = UserRole.Specialist;
+
         context.Specialists.Add(specialist);
         await context.SaveChangesAsync();
         return Ok();
@@ -87,10 +102,25 @@ public class SpecialistsController(BeautySalonDbContext context) : ControllerBas
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteSpecialist(Guid id)
     {
-        var specialist = await context.Specialists.FindAsync(id);
-        if (specialist == null) return NotFound();
+        // 1. Використовуємо Include, щоб одразу підтягнути дані Користувача
+        var specialist = await context.Specialists
+            .Include(s => s.User)
+            .FirstOrDefaultAsync(s => s.Id == id);
 
+        if (specialist == null)
+        {
+            return NotFound();
+        }
+
+        // 2. Тепер specialist.User точно не null, і ми можемо напряму змінити його роль
+        if (specialist.User != null)
+        {
+            specialist.User.Role = UserRole.Client; // Повертаємо роль клієнта
+        }
+
+        // 3. Видаляємо профіль майстра
         context.Specialists.Remove(specialist);
+
         await context.SaveChangesAsync();
         return Ok();
     }

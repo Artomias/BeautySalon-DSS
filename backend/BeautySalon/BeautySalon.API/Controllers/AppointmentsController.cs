@@ -26,6 +26,8 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
             return Unauthorized("Не вдалося ідентифікувати користувача.");
         }
 
+        var client = await context.Users.FindAsync(clientId);
+
         // Check if the service exists
         var service = await context.Services.FindAsync(dto.ServiceId);
         if (service == null)
@@ -95,7 +97,8 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
             {
                 Id = appointment.Id,
                 ServiceName = service.Name,
-                SpecialistName = specialist.User?.FullName ?? "Майстер",
+                SpecialistName = specialist.User.FullName ?? "Майстер",
+                ClientName = client?.FullName ?? "Клієнт",
                 StartTime = appointment.StartTime,
                 EndTime = appointment.EndTime,
                 Status = appointment.Status
@@ -120,6 +123,7 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
                 Id = a.Id,
                 ServiceName = a.Service.Name,
                 SpecialistName = a.Specialist.User.FullName,
+                ClientName = a.Client.FullName,
                 StartTime = a.StartTime,
                 EndTime = a.EndTime,
                 Status = a.Status
@@ -141,9 +145,8 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
             {
                 Id = a.Id,
                 ServiceName = a.Service.Name,
-                SpecialistName = a.Specialist != null && a.Specialist.User != null
-                    ? a.Specialist.User.FullName
-                    : "Невідомий майстер",
+                SpecialistName = a.Specialist.User.FullName,
+                ClientName = a.Client.FullName,
                 StartTime = a.StartTime,
                 EndTime = a.EndTime,
                 Status = a.Status

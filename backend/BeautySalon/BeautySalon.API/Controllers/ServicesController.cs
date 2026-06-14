@@ -20,9 +20,26 @@ public class ServicesController : ControllerBase
 
     // GET: api/services
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ServiceDto>>> GetServices()
+    public async Task<ActionResult<IEnumerable<ServiceDto>>> GetServices([FromQuery] ServiceFilterDto filter)
     {
-        var services = await _context.Services
+        var query = _context.Services.AsQueryable();
+
+        if (filter.MinPrice.HasValue)
+            query = query.Where(s => s.Price >= filter.MinPrice.Value);
+
+        if (filter.MaxPrice.HasValue)
+            query = query.Where(s => s.Price <= filter.MaxPrice.Value);
+
+        if (filter.MaxDuration.HasValue)
+            query = query.Where(s => s.DurationMinutes <= filter.MaxDuration.Value);
+
+        if (filter.ProblemId.HasValue)
+        {
+            query = query.Where(s => s.ServiceProblems.Any(sp => sp.ProblemId == filter.ProblemId.Value));
+        }
+
+        // 3. Виконуємо запит та перетворюємо у DTO
+        var services = await query
             .Select(s => new ServiceDto
             {
                 Id = s.Id,

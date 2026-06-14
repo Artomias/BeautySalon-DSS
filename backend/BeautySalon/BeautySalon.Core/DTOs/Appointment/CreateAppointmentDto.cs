@@ -7,7 +7,10 @@ public class CreateAppointmentDto : IValidatableObject
     [Required(ErrorMessage = "Необхідно вказати ідентифікатор послуги.")]
     public Guid ServiceId { get; set; }
 
-    [Required(ErrorMessage = "Необхідно вказати ідентифікатор користувача.")]
+    //[Required(ErrorMessage = "Необхідно вказати ідентифікатор клієнта.")]
+    public Guid ClientId { get; set; }
+
+    [Required(ErrorMessage = "Необхідно вказати ідентифікатор спеціаліста.")]
     public Guid SpecialistId { get; set; }
 
     [Required(ErrorMessage = "Необхідно обрати час візиту.")]
@@ -29,10 +32,10 @@ public class CreateAppointmentDto : IValidatableObject
 
         // Check if the appointment time is within working hours (9:00 to 18:00)
         var localTime = StartTime.ToLocalTime();
-        if (localTime.Hour < 9 || localTime.Hour >= 18)
+        if (localTime.Hour is < 9 or >= 18)
         {
             yield return new ValidationResult(
-                "Салон працює з 09:00 до 19:00.",
+                "Салон працює з 09:00 до 18:00.",
                 new[] { nameof(StartTime) }
             );
         }

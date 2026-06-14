@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from 'react
 import { AppBar, Toolbar, Typography, Button, CssBaseline, Box } from '@mui/material';
 import CatalogPage from './pages/CatalogPage';
 import LoginPage from './pages/LoginPage';
-import AdminPage from './pages/AdminPage';
+import AdminServicesPage from './pages/AdminServicesPage';
 import RecommendationPage from './pages/RecommendationPage';
 import CabinetPage from './pages/CabinetPage';
 import AdminAppointmentsPage from './pages/AdminAppointmentsPage';
@@ -69,7 +69,7 @@ function App() {
         <Route path="/recommend" element={<RecommendationPage/>} />
         <Route path="/my-bookings" element={<CabinetPage/>} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin" element={<AdminServicesPage />} />
         <Route path="/admin/appointments" element={<AdminAppointmentsPage />} />
         <Route path="/admin/specialists" element={<AdminSpecialistsPage />} />
         <Route path="/admin/dss" element={<AdminDssPage/>} />

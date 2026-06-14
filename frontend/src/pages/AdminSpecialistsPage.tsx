@@ -42,6 +42,16 @@ export default function AdminSpecialistsPage() {
   const [editExperience, setEditExperience] = useState<number>(0);
   const [editPhotoUrl, setEditPhotoUrl] = useState('');
 
+  const isValidUrl = (urlString: string) => {
+    if (!urlString.trim()) return true;
+    try { 
+      new URL(urlString); 
+      return true; 
+    } catch(e) { 
+      return false; 
+    }
+  };
+
   const fetchData = async () => {
     try {
       const [usersRes, specRes, servRes, linksRes] = await Promise.all([
@@ -62,13 +72,25 @@ export default function AdminSpecialistsPage() {
   useEffect(() => { fetchData(); }, []);
 
   const handleAddSpecialist = async () => {
-    if (!selectedUser) return;
+    if (!selectedUser) {
+      alert("Будь ласка, оберіть користувача зі списку.");
+      return;
+    }
+    if (experience < 0 || experience > 50) {
+      alert("Досвід роботи має бути від 0 до 50 років.");
+      return;
+    }
+    if (!isValidUrl(photoUrl)) {
+      alert("Некоректний формат посилання на фото.");
+      return;
+    }
+
     try {
       await api.post('/specialists', { 
         userId: selectedUser, 
         bio: bio, 
         experienceYears: experience,
-        photoUrl: photoUrl.trim() === '' ? null : photoUrl
+        photoUrl: photoUrl.trim() === '' ? null : photoUrl.trim()
       });
       setSelectedUser('');
       setBio('');
@@ -100,11 +122,20 @@ export default function AdminSpecialistsPage() {
   };
 
   const handleUpdateSpecialist = async () => {
+    if (editExperience < 0 || editExperience > 50) {
+      alert("Досвід роботи має бути від 0 до 50 років.");
+      return;
+    }
+    if (!isValidUrl(editPhotoUrl)) {
+      alert("Введіть коректне посилання на фото (URL) або залиште поле порожнім.");
+      return;
+    }
+
     try {
       await api.put(`/specialists/${editingSpecialistId}`, {
         bio: editBio,
         experienceYears: editExperience,
-        photoUrl: editPhotoUrl.trim() === '' ? null : editPhotoUrl
+        photoUrl: editPhotoUrl.trim() === '' ? null : editPhotoUrl.trim()
       });
       setOpenEditDialog(false);
       fetchData();
@@ -115,7 +146,11 @@ export default function AdminSpecialistsPage() {
   };
 
   const handleAddLink = async () => {
-    if (!selectedServiceLink || !selectedSpecialistLink) return;
+    if (!selectedServiceLink || !selectedSpecialistLink) {
+      alert("Будь ласка, оберіть і майстра, і послугу для створення зв'язку.");
+      return;
+    }
+
     try {
       await api.post('/specialists/links', {
         serviceId: selectedServiceLink,
@@ -139,12 +174,29 @@ export default function AdminSpecialistsPage() {
   };
 
   const handleCreateNewUser = async () => {
+    const trimmedName = newUserFullName.trim();
+    const trimmedPhone = newUserPhone.trim();
+
+    if (trimmedName.length < 2) {
+      alert("ПІБ повинно містити щонайменше 2 символи.");
+      return;
+    }
+    const phoneRegex = /^\+?\d{10,15}$/;
+    if (!phoneRegex.test(trimmedPhone)) {
+      alert("Введіть коректний номер телефону (від 10 до 15 цифр, може починатися з +).");
+      return;
+    }
+    if (newUserPassword.length < 6) {
+      alert("Пароль повинен містити щонайменше 6 символів.");
+      return;
+    }
+
     try {
       await api.post('/auth/register', {
-        fullName: newUserFullName,
-        email: newUserEmail,
+        fullName: trimmedName,
+        email: newUserEmail.trim(),
         password: newUserPassword,
-        phone: newUserPhone
+        phone: trimmedPhone
       });
       
       setOpenNewUserDialog(false);
