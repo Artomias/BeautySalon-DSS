@@ -11,6 +11,7 @@ interface Appointment {
   id: string;
   serviceName: string;
   specialistName: string;
+  clientName: string;
   startTime: string;
   endTime: string;
   status: number;
@@ -35,7 +36,7 @@ export default function AdminAppointmentsPage() {
   const handleStatusChange = async (id: string, action: 'complete' | 'cancel') => {
     try {
       await api.patch(`/appointments/${id}/${action}`);
-      fetchAppointments(); // Оновлюємо список
+      fetchAppointments();
     } catch (error) {
       console.error(`Помилка зміни статусу:`, error);
       alert("Не вдалося змінити статус.");
@@ -69,6 +70,7 @@ export default function AdminAppointmentsPage() {
               <TableCell><strong>Дата та час</strong></TableCell>
               <TableCell><strong>Послуга</strong></TableCell>
               <TableCell><strong>Майстер</strong></TableCell>
+              <TableCell><strong>Клієнт</strong></TableCell>
               <TableCell><strong>Статус</strong></TableCell>
               <TableCell align="center"><strong>Дії</strong></TableCell>
             </TableRow>
@@ -79,6 +81,7 @@ export default function AdminAppointmentsPage() {
                 <TableCell>{formatDateTime(appointment.startTime)}</TableCell>
                 <TableCell>{appointment.serviceName}</TableCell>
                 <TableCell>{appointment.specialistName}</TableCell>
+                <TableCell>{appointment.clientName}</TableCell>
                 <TableCell>{getStatusChip(appointment.status)}</TableCell>
                 <TableCell align="center">
                   {appointment.status === 0 && (

@@ -40,13 +40,31 @@ export default function AdminDssPage() {
   useEffect(() => { fetchData(); }, []);
 
   const handleAddProblem = async () => {
-    if (!newProblemName.trim()) return;
+    const trimmedName = newProblemName.trim();
+    if (trimmedName.length < 2 || trimmedName.length > 50) {
+      alert("Назва проблеми повинна містити від 2 до 50 символів.");
+      return;
+    }
+
     try {
-      await api.post('/problems', { name: newProblemName });
+      await api.post('/problems', { name: trimmedName });
       setNewProblemName('');
       fetchData();
-    } catch (error) {
-      alert("Не вдалося додати проблему.");
+    } catch (error: any) {
+      console.error("Помилка створення проблеми:", error);
+      const errorData = error.response?.data;
+
+      if (typeof errorData === 'object' && errorData !== null) {
+        if (errorData.errors) {
+          alert(Object.values(errorData.errors).flat().join('\n'));
+        } else if (errorData.title) {
+          alert(errorData.title);
+        } else {
+          alert(JSON.stringify(errorData));
+        }
+      } else {
+        alert(errorData || "Не вдалося додати проблему.");
+      }
     }
   };
 
@@ -62,7 +80,16 @@ export default function AdminDssPage() {
   };
 
   const handleAddLink = async () => {
-    if (!selectedService || !selectedProblem) return;
+    if (!selectedService || !selectedProblem) {
+      alert("Оберіть і послугу, і проблему.");
+      return;
+    }
+
+    if (effectivenessScore < 1 || effectivenessScore > 10) {
+      alert("Оцінка ефективності повинна бути числом від 1 до 10.");
+      return;
+    }
+
     try {
       await api.post('/problems/links', {
         serviceId: selectedService,
@@ -73,8 +100,21 @@ export default function AdminDssPage() {
       setSelectedProblem('');
       setEffectivenessScore(5);
       fetchData();
-    } catch (error) {
-      alert("Не вдалося створити зв'язок.");
+    } catch (error: any) {
+      console.error("Помилка створення зв'язку:", error);
+      const errorData = error.response?.data;
+
+      if (typeof errorData === 'object' && errorData !== null) {
+        if (errorData.errors) {
+          alert(Object.values(errorData.errors).flat().join('\n'));
+        } else if (errorData.title) {
+          alert(errorData.title);
+        } else {
+          alert(JSON.stringify(errorData));
+        }
+      } else {
+        alert(errorData || "Не вдалося створити зв'язок.");
+      }
     }
   };
 
@@ -99,6 +139,7 @@ export default function AdminDssPage() {
               <TextField 
                 size="small" fullWidth label="Нова проблема" 
                 value={newProblemName} onChange={(e) => setNewProblemName(e.target.value)} 
+                slotProps={{ htmlInput: { minLength: 2, maxLength: 50 } }}
               />
               <Button variant="contained" onClick={handleAddProblem}><AddIcon /></Button>
             </Box>

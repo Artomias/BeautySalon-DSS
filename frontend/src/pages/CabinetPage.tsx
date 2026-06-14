@@ -83,9 +83,23 @@ export default function CabinetPage() {
   };
 
   const handleProfileSave = async () => {
+    const trimmedName = editForm.fullName.trim();
+    const trimmedPhone = editForm.phone.trim();
+
+    if (trimmedName.length < 2) {
+      alert("ПІБ повинно містити щонайменше 2 символи.");
+      return;
+    }
+
+    const phoneRegex = /^\+?\d{10,15}$/;
+    if (!phoneRegex.test(trimmedPhone)) {
+      alert("Введіть коректний номер телефону (наприклад: +380501234567).");
+      return;
+    }
+
     try {
-      await api.put('/users', editForm);
-      setProfile(prev => prev ? { ...prev, ...editForm } : null);
+      await api.put('/users', { fullName: trimmedName, phone: trimmedPhone });
+      setProfile(prev => prev ? { ...prev, fullName: trimmedName, phone: trimmedPhone } : null);
       setIsEditing(false);
       setNotification('Профіль успішно оновлено!');
     } catch (error) {

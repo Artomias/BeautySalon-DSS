@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { 
   Container, Typography, Button, Table, TableBody, TableCell, 
   TableContainer, TableHead, TableRow, Paper, IconButton, 
-  Dialog, DialogTitle, DialogContent, DialogActions, TextField, Box
+  Dialog, DialogTitle, DialogContent, DialogActions, TextField, Box, Alert
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -34,12 +34,15 @@ const initialFormState: ServiceFormData = {
   discomfortLevel: 1
 };
 
-export default function AdminPage() {
+export default function ServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
 
   const [openDialog, setOpenDialog] = useState(false);
   const [formData, setFormData] = useState<ServiceFormData>(initialFormState);
   const [editingId, setEditingId] = useState<string | null>(null);
+  
+  // Новий стан для гарного відображення помилок бекенду
+  const [errorMessage, setErrorMessage] = useState('');
 
   const fetchServices = async () => {
     try {
@@ -61,7 +64,7 @@ export default function AdminPage() {
         fetchServices();
       } catch (error) {
         console.error("Помилка видалення послуги:", error);
-        alert('Не вдалося видалити послугу.');
+        alert('Не вдалося видалити послугу, оскільки з нею пов\'язані майстри або записи.');
       }
     }
   };
@@ -69,6 +72,7 @@ export default function AdminPage() {
   const handleOpenCreate = () => {
     setFormData(initialFormState);
     setEditingId(null);
+    setErrorMessage(''); // Очищаємо помилки при відкритті
     setOpenDialog(true);
   };
 
@@ -81,11 +85,13 @@ export default function AdminPage() {
       discomfortLevel: service.discomfortLevel
     });
     setEditingId(service.id);
+    setErrorMessage('');
     setOpenDialog(true);
   };
 
   const handleCloseDialog = () => {
     setOpenDialog(false);
+    setErrorMessage('');
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -98,25 +104,60 @@ export default function AdminPage() {
     });
   };
 
-  const handleSubmit = async () => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+
+    const trimmedName = formData.name.trim();
+    const trimmedDescription = formData.description.trim();
+
+    if (trimmedName.length < 3) {
+      setErrorMessage("Назва послуги повинна містити щонайменше 3 символи.");
+      return;
+    }
+    if (trimmedDescription.length > 1000) {
+      setErrorMessage("Опис послуги повинен містити не більше 1000 символів.");
+      return;
+    }
+
+    const payload = {
+      ...formData,
+      name: trimmedName,
+      description: trimmedDescription
+    };
+
     try {
       if (editingId) {
-        await api.put(`/services/${editingId}`, formData);
+        await api.put(`/services/${editingId}`, payload);
       } else {
-        await api.post('/services', formData);
+        await api.post('/services', payload);
       }
       
       handleCloseDialog();
       fetchServices();
-    } catch (error) {
-      console.error("Помилка при збереженні послуги:", error);
-      alert('Помилка при збереженні.');
+    } catch (error: any) {
+      console.error("Деталі помилки:", error);
+      const data = error.response?.data;
+
+      if (data && typeof data === 'object') {
+        if (data.errors) {
+          setErrorMessage(Object.values(data.errors).flat().join('\n'));
+        } else if (data.title) {
+          setErrorMessage(data.title);
+        } else {
+          setErrorMessage(JSON.stringify(data));
+        }
+      } else if (typeof data === 'string' && data.trim() !== '') {
+        setErrorMessage(data);
+      } else {
+        setErrorMessage("Помилка при збереженні послуги. Перевірте з'єднання з сервером.");
+      }
     }
   };
 
   return (
-    <Container sx={{ mt: 4 }}>
-      <Typography variant="h4" gutterBottom>Панель адміністратора</Typography>
+    <Container sx={{ mt: 4, mb: 8 }}>
+      <Typography variant="h4" gutterBottom>Керування послугами</Typography>
       
       <Button 
         variant="contained" 
@@ -136,7 +177,7 @@ export default function AdminPage() {
               <TableCell><strong>Опис</strong></TableCell>
               <TableCell><strong>Ціна (грн)</strong></TableCell>
               <TableCell><strong>Тривалість (хв)</strong></TableCell>
-              <TableCell align="right"><strong>Рівень дискомфорту</strong></TableCell>
+              <TableCell><strong>Рівень дискомфорту</strong></TableCell>
               <TableCell align="right"><strong>Дії</strong></TableCell>
             </TableRow>
           </TableHead>
@@ -148,7 +189,7 @@ export default function AdminPage() {
                 <TableCell>{service.price}</TableCell>
                 <TableCell>{service.durationMinutes}</TableCell>
                 <TableCell>{service.discomfortLevel}</TableCell>
-                <TableCell align="right">
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                   <IconButton color="primary" onClick={() => handleOpenEdit(service)}>
                     <EditIcon />
                   </IconButton>
@@ -165,19 +206,38 @@ export default function AdminPage() {
       <Dialog open={openDialog} onClose={handleCloseDialog} fullWidth maxWidth="sm">
         <DialogTitle color="textPrimary">{editingId ? 'Редагувати послугу' : 'Додати нову послугу'}</DialogTitle>
         <DialogContent>
-          <Box component="form" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+          
+          {errorMessage && (
+            <Alert severity="error" sx={{ mt: 1, mb: 2, whiteSpace: 'pre-wrap' }}>
+              {errorMessage}
+            </Alert>
+          )}
+
+          <Box component="form" id="service-form" onSubmit={handleFormSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
             <TextField label="Назва" name="name" value={formData.name} onChange={handleChange} fullWidth required />
-            <TextField label="Опис" name="description" value={formData.description} onChange={handleChange} fullWidth multiline rows={3} required />
+            <TextField label="Опис" name="description" value={formData.description} onChange={handleChange} fullWidth multiline rows={3} />
             <Box sx={{ display: 'flex', gap: 2 }}>
-              <TextField label="Ціна (грн)" name="price" type="number" value={formData.price} onChange={handleChange} fullWidth required />
-              <TextField label="Тривалість (хв)" name="durationMinutes" type="number" value={formData.durationMinutes} onChange={handleChange} fullWidth required />
+              <TextField 
+                label="Ціна (грн)" name="price" type="number" 
+                value={formData.price} onChange={handleChange} fullWidth required 
+                slotProps={{ htmlInput: { min: 1 } }}
+              />
+              <TextField 
+                label="Тривалість (хв)" name="durationMinutes" type="number" 
+                value={formData.durationMinutes} onChange={handleChange} fullWidth required 
+                slotProps={{ htmlInput: { min: 5, max: 480, step: 5 } }}
+              />
             </Box>
-            <TextField label="Рівень дискомфорту (1-10)" name="discomfortLevel" type="number" value={formData.discomfortLevel} onChange={handleChange} fullWidth required />
+            <TextField 
+              label="Рівень дискомфорту (1-10)" name="discomfortLevel" type="number" 
+              value={formData.discomfortLevel} onChange={handleChange} fullWidth required 
+              slotProps={{ htmlInput: { min: 1, max: 10 } }}
+            />
           </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseDialog} color="inherit">Скасувати</Button>
-          <Button onClick={handleSubmit} variant="contained" color="primary">Зберегти</Button>
+          <Button type="submit" form="service-form" variant="contained" color="primary">Зберегти</Button>
         </DialogActions>
       </Dialog>
     </Container>

@@ -16,16 +16,40 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
 
+    const trimmedName = fullName.trim();
+    const trimmedPhone = phoneNumber.trim();
+
+    if (trimmedName.length < 2) {
+      setError("ПІБ повинно містити щонайменше 2 символи.");
+      return;
+    }
+
+    const phoneRegex = /^\+?\d{10,15}$/;
+    if (!phoneRegex.test(trimmedPhone)) {
+      setError("Введіть коректний номер телефону (від 10 до 15 цифр, може починатися з +).");
+      return;
+    }
+
+    if (password.length < 6) {
+      setError("Пароль повинен містити щонайменше 6 символів.");
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError("Паролі не збігаються.");
       return;
     }
 
+    if (!email.trim() || !password) {
+    setError("Будь ласка, заповніть всі поля.");
+    return;
+  }
+
     try {
       await api.post('/auth/register', {
-        fullName,
+        fullName: trimmedName,
         email,
-        phone: phoneNumber,
+        phone: trimmedPhone,
         password
       });
       

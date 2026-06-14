@@ -102,6 +102,25 @@ export default function RecommendationPage() {
   };
 
   const handleBookAppointment = async () => {
+    if (!appointmentTime) {
+      alert("Будь ласка, вкажіть дату та час візиту.");
+      return;
+    }
+
+    const selectedDate = new Date(appointmentTime);
+    const now = new Date();
+
+    if (selectedDate <= now) {
+      alert("Час запису не може бути у минулому. Будь ласка, оберіть коректний час.");
+      return;
+    }
+
+    const hours = selectedDate.getHours();
+    if (hours < 9 || hours >= 18) {
+      alert("Салон працює з 09:00 до 18:00. Будь ласка, оберіть час у межах робочих годин.");
+      return;
+    }
+    
     try {
       // Convert time to ISO 8601 format
       const startTimeIso = new Date(appointmentTime).toISOString();
@@ -133,6 +152,8 @@ export default function RecommendationPage() {
     }
   };
 
+  const nowString = new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  
   return (
     <Container sx={{ mt: 4, mb: 8 }}>
       <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>Інтелектуальний підбір процедури</Typography>
@@ -247,6 +268,7 @@ export default function RecommendationPage() {
               value={appointmentTime}
               onChange={(e) => setAppointmentTime(e.target.value)}
               slotProps={{
+                htmlInput: { min: nowString },
                 inputLabel: {
                   shrink: true,
                 },
