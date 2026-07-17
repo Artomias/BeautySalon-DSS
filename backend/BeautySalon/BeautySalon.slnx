@@ -1,5 +1,12 @@
 <Solution>
-  <Project Path="BeautySalon.API/BeautySalon.API.csproj" />
+  <Project Path="BeautySalon.API/BeautySalon.API.csproj">
+    <BuildDependency Project="BeautySalon.Application/BeautySalon.Application.csproj" />
+  </Project>
+  <Project Path="BeautySalon.Application/BeautySalon.Application.csproj" Id="85ed2d8c-a684-4d84-bd02-7bb335fca112">
+    <BuildDependency Project="BeautySalon.Core/BeautySalon.Core.csproj" />
+  </Project>
   <Project Path="BeautySalon.Core/BeautySalon.Core.csproj" Id="c5f7cd37-0d93-4b30-b665-bcb8f245ffb4" />
-  <Project Path="BeautySalon.Infrastructure/BeautySalon.Infrastructure.csproj" Id="9b3dee99-7ea5-493b-8995-180b51cfe0f4" />
+  <Project Path="BeautySalon.Infrastructure/BeautySalon.Infrastructure.csproj" Id="9b3dee99-7ea5-493b-8995-180b51cfe0f4">
+    <BuildDependency Project="BeautySalon.Application/BeautySalon.Application.csproj" />
+  </Project>
 </Solution>

@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\BeautySalon.Application\BeautySalon.Application.csproj" />
     <ProjectReference Include="..\BeautySalon.Core\BeautySalon.Core.csproj" />
   </ItemGroup>
 

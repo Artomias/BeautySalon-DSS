@@ -1,5 +1,6 @@
 ﻿using BeautySalon.Core.DTOs.Problem;
 using BeautySalon.Core.Entities;
+using BeautySalon.Core.Interfaces.Managers;
 using BeautySalon.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,55 +11,53 @@ namespace BeautySalon.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin")]
-public class ProblemsController(BeautySalonDbContext context) : ControllerBase
+public class ProblemsController : ControllerBase
 {
+    private readonly IProblemManager _problemManager;
+
+    public ProblemsController(IProblemManager problemManager)
+    {
+        _problemManager = problemManager;
+    }
+
     // GET: api/problems
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> GetProblems()
+    public async Task<ActionResult<IEnumerable<ProblemDto>>> GetProblems()
     {
-        return Ok(await context.Problems.ToListAsync());
+        var problems = await _problemManager.GetProblemsAsync();
+        return Ok(problems);
     }
 
     // POST: api/problems
     [HttpPost]
-    public async Task<IActionResult> CreateProblem([FromBody] CreateProblemDto dto)
+    public async Task<ActionResult<ProblemDto>> CreateProblem([FromBody] CreateProblemDto dto)
     {
-        var problem = new Problem { Id = Guid.NewGuid(), Name = dto.Name };
-        context.Problems.Add(problem);
-        await context.SaveChangesAsync();
-        return Ok(problem);
+        var problem = await _problemManager.CreateProblemAsync(dto);
+        return CreatedAtAction(nameof(GetProblems), new { id = problem.Id }, problem);
     }
 
     // DELETE: api/problems/{id}
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteProblem(Guid id)
     {
-        var problem = await context.Problems.FindAsync(id);
-        if (problem == null) return NotFound();
-
-        context.Problems.Remove(problem);
-        await context.SaveChangesAsync();
-        return Ok();
+        try
+        {
+            await _problemManager.DeleteProblemAsync(id);
+            return Ok();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
     }
 
     // GET: api/problems/links
     // Get all service-problem links with their effectiveness scores
     [HttpGet("links")]
-    public async Task<IActionResult> GetLinks()
+    public async Task<ActionResult<IEnumerable<ServiceProblemDto>>> GetLinks()
     {
-        var links = await context.ServiceProblems
-            .Include(sp => sp.Service)
-            .Include(sp => sp.Problem)
-            .Select(sp => new {
-                sp.ServiceId,
-                sp.ProblemId,
-                ServiceName = sp.Service.Name,
-                ProblemName = sp.Problem.Name,
-                sp.EffectivenessScore
-            })
-            .ToListAsync();
-
+        var links = await _problemManager.GetLinksAsync();
         return Ok(links);
     }
 
@@ -67,42 +66,29 @@ public class ProblemsController(BeautySalonDbContext context) : ControllerBase
     [HttpPost("links")]
     public async Task<IActionResult> SetLink([FromBody] SetServiceProblemDto dto)
     {
-        var existingLink = await context.ServiceProblems
-            .FirstOrDefaultAsync(sp => sp.ServiceId == dto.ServiceId && 
-                                       sp.ProblemId == dto.ProblemId);
-
-        if (existingLink != null)
+        try
         {
-            existingLink.EffectivenessScore = dto.EffectivenessScore;
+            await _problemManager.CreateLinkAsync(dto);
+            return Ok();
         }
-        else
+        catch (InvalidOperationException ex)
         {
-            context.ServiceProblems.Add(new ServiceProblem
-            {
-                ServiceId = dto.ServiceId,
-                ProblemId = dto.ProblemId,
-                EffectivenessScore = dto.EffectivenessScore
-            });
+            return BadRequest(ex.Message);
         }
-
-        await context.SaveChangesAsync();
-        return Ok();
     }
 
     // DELETE: api/problems/links/{serviceId}/{problemId}
     [HttpDelete("links/{serviceId:guid}/{problemId:guid}")]
     public async Task<IActionResult> DeleteLink(Guid serviceId, Guid problemId)
     {
-        var link = await context.ServiceProblems
-            .FirstOrDefaultAsync(sp => sp.ServiceId == serviceId && sp.ProblemId == problemId);
-
-        if (link == null)
+        try
         {
+            await _problemManager.DeleteLinkAsync(serviceId, problemId);
             return Ok();
         }
-
-        context.ServiceProblems.Remove(link);
-        await context.SaveChangesAsync();
-        return Ok();
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
     }
 }

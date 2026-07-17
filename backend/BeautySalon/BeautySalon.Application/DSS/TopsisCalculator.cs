@@ -1,8 +1,11 @@
 ﻿using BeautySalon.Core.DTOs.DSS;
+using BeautySalon.Core.Entities.DSS;
+using BeautySalon.Core.Interfaces.DSS;
+using BeautySalon.Core.Services.DSS;
 
-namespace BeautySalon.Core.Services.DSS;
+namespace BeautySalon.Application.DSS;
 
-public class TopsisCalculator
+public class TopsisCalculator : ITopsisCalculator
 {
     public List<DssResultDto> Calculate(List<Alternative> alternatives, List<Criterion> criteria)
     {

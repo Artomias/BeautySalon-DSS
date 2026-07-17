@@ -1,13 +1,6 @@
 ﻿using BeautySalon.Core.DTOs.Auth;
-using BeautySalon.Core.Entities;
-using BeautySalon.Core.Entities.Enums;
-using BeautySalon.Infrastructure.Data;
+using BeautySalon.Core.Interfaces.Managers;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
 
 namespace BeautySalon.API.Controllers;
 
@@ -15,87 +8,38 @@ namespace BeautySalon.API.Controllers;
 [Route("api/[controller]")]
 public class AuthController : ControllerBase
 {
-    private readonly BeautySalonDbContext _context;
-    private readonly IConfiguration _configuration;
+    private readonly IAuthManager _authManager;
 
-    public AuthController(BeautySalonDbContext context, IConfiguration configuration)
+    public AuthController(IAuthManager authManager)
     {
-        _context = context;
-        _configuration = configuration;
+        _authManager = authManager;
     }
 
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegisterDto dto)
     {
-        if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
-            return BadRequest("Користувач з таким email вже існує.");
-
-        var user = new User
+        try
         {
-            Id = Guid.NewGuid(),
-            FullName = dto.FullName,
-            Email = dto.Email,
-            Phone = dto.Phone,
-            Role = UserRole.Client,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password) // hashing the password
-        };
-
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
-
-        return Ok(new AuthResponseDto
+            var response = await _authManager.RegisterAsync(dto);
+            return Ok(response);
+        }
+        catch (InvalidOperationException ex)
         {
-            UserId = user.Id,
-            FullName = user.FullName,
-            Role = user.Role,
-            Token = CreateToken(user)
-        });
+            return BadRequest(ex.Message);
+        }
     }
 
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponseDto>> Login([FromBody] LoginDto dto)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
-
-        // check if user exists and if password is correct
-        if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
-            return Unauthorized("Невірний email або пароль.");
-
-        return Ok(new AuthResponseDto
+        try
         {
-            UserId = user.Id,
-            FullName = user.FullName,
-            Role = user.Role,
-            Token = CreateToken(user)
-        });
-    }
-
-    // Generates a JWT token for the authenticated user
-    private string CreateToken(User user)
-    {
-        var claims = new List<Claim>
+            var response = await _authManager.LoginAsync(dto);
+            return Ok(response);
+        }
+        catch (UnauthorizedAccessException ex)
         {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Name, user.FullName),
-            new Claim(ClaimTypes.Role, user.Role.ToString())
-        };
-
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature);
-
-        var tokenDescriptor = new SecurityTokenDescriptor
-        {
-            Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.UtcNow.AddDays(1),
-            Issuer = _configuration["Jwt:Issuer"],
-            Audience = _configuration["Jwt:Audience"],
-            SigningCredentials = creds
-        };
-
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var token = tokenHandler.CreateToken(tokenDescriptor);
-
-        return tokenHandler.WriteToken(token);
+            return Unauthorized(ex.Message);
+        }
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace BeautySalon.Core.Services.DSS;
+﻿namespace BeautySalon.Core.Entities.DSS;
 
 public class Alternative
 {

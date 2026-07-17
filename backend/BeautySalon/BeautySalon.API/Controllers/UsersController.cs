@@ -1,67 +1,57 @@
 ﻿using BeautySalon.Core.DTOs.User;
-using BeautySalon.Infrastructure.Data;
+using BeautySalon.Core.Interfaces.Managers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
-namespace BeautySalon.API.Controllers
+namespace BeautySalon.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class UsersController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class UsersController : ControllerBase
+    private readonly IUserManager _userManager;
+
+    public UsersController(IUserManager userManager)
     {
-        private readonly BeautySalonDbContext _context;
+        _userManager = userManager;
+    }
 
-        public UsersController(BeautySalonDbContext context)
+    [HttpGet]
+    [Authorize]
+    public async Task<ActionResult<UserProfileDto>> GetProfile()
+    {
+        var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
+            return Unauthorized();
+
+        try
         {
-            _context = context;
+            var profile = await _userManager.GetProfileAsync(userId);
+            return Ok(profile);
         }
-
-        [HttpGet]
-        [Authorize]
-        public async Task<ActionResult<UserProfileDto>> GetProfile()
+        catch (KeyNotFoundException ex)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userId)) return Unauthorized();
-
-            var user = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (user == null)
-            {
-                return NotFound("Користувача не знайдено.");
-            }
-
-            return Ok(new UserProfileDto
-            {
-                FullName = user.FullName,
-                Email = user.Email,
-                Phone = user.Phone
-            });
+            return NotFound(ex.Message);
         }
+    }
 
-        // PUT: api/profile
-        [HttpPut]
-        [Authorize]
-        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
+    [HttpPut]
+    [Authorize]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
+    {
+        var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
+            return Unauthorized();
+
+        try
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Unauthorized();
-            }
-
-            var user = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (user == null)
-            {
-                return NotFound("Користувача не знайдено.");
-            }
-
-            user.FullName = dto.FullName;
-            user.Phone = dto.Phone;
-
-            await _context.SaveChangesAsync();
-
+            await _userManager.UpdateProfileAsync(userId, dto);
             return Ok(new { message = "Профіль успішно оновлено." });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
         }
     }
 }

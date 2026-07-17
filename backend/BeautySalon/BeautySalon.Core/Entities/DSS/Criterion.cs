@@ -1,4 +1,6 @@
-﻿namespace BeautySalon.Core.Services.DSS;
+﻿using BeautySalon.Core.Services.DSS;
+
+namespace BeautySalon.Core.Entities.DSS;
 
 public class Criterion
 {
