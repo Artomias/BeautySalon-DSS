@@ -1,4 +1,10 @@
+using BeautySalon.Application.DSS;
+using BeautySalon.Application.Managers;
+using BeautySalon.Core.Interfaces.DSS;
+using BeautySalon.Core.Interfaces.Managers;
+using BeautySalon.Core.Interfaces.Repositories;
 using BeautySalon.Infrastructure.Data;
+using BeautySalon.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -61,6 +67,26 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+
+builder.Services.AddScoped<IServiceRepository, ServiceRepository>();
+builder.Services.AddScoped<IServiceManager, ServiceManager>();
+
+builder.Services.AddScoped<IDssRepository, DssRepository>();
+builder.Services.AddScoped<ITopsisCalculator, TopsisCalculator>();
+builder.Services.AddScoped<IDssManager, DssManager>();
+
+builder.Services.AddScoped<IProblemRepository, ProblemRepository>();
+builder.Services.AddScoped<IProblemManager, ProblemManager>();
+
+builder.Services.AddScoped<ISpecialistRepository, SpecialistRepository>();
+builder.Services.AddScoped<ISpecialistManager, SpecialistManager>();
+
+builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+builder.Services.AddScoped<IAppointmentManager, AppointmentManager>();
+
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IAuthManager, AuthManager>();
+builder.Services.AddScoped<IUserManager, UserManager>();
 
 var app = builder.Build();
 

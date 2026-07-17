@@ -1,9 +1,7 @@
 ﻿using BeautySalon.Core.DTOs.Service;
-using BeautySalon.Core.Entities;
-using BeautySalon.Infrastructure.Data;
+using BeautySalon.Core.Interfaces.Managers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace BeautySalon.API.Controllers;
 
@@ -11,101 +9,51 @@ namespace BeautySalon.API.Controllers;
 [Route("api/[controller]")]
 public class ServicesController : ControllerBase
 {
-    private readonly BeautySalonDbContext _context;
+    private readonly IServiceManager _serviceManager;
 
-    public ServicesController (BeautySalonDbContext context)
+    // Впроваджуємо Менеджер замість DbContext
+    public ServicesController(IServiceManager serviceManager)
     {
-        _context = context;
+        _serviceManager = serviceManager;
     }
 
     // GET: api/services
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ServiceDto>>> GetServices([FromQuery] ServiceFilterDto filter)
     {
-        var query = _context.Services.AsQueryable();
+        var services = await _serviceManager.GetServicesAsync(filter);
 
-        if (filter.MinPrice.HasValue)
-            query = query.Where(s => s.Price >= filter.MinPrice.Value);
-
-        if (filter.MaxPrice.HasValue)
-            query = query.Where(s => s.Price <= filter.MaxPrice.Value);
-
-        if (filter.MaxDuration.HasValue)
-            query = query.Where(s => s.DurationMinutes <= filter.MaxDuration.Value);
-
-        if (filter.ProblemId.HasValue)
-        {
-            query = query.Where(s => s.ServiceProblems.Any(sp => sp.ProblemId == filter.ProblemId.Value));
-        }
-
-        // 3. Виконуємо запит та перетворюємо у DTO
-        var services = await query
-            .Select(s => new ServiceDto
-            {
-                Id = s.Id,
-                Name = s.Name,
-                Description = s.Description,
-                Price = s.Price,
-                DurationMinutes = s.DurationMinutes,
-                DiscomfortLevel = s.DiscomfortLevel
-            })
-            .ToListAsync();
-
+        // Return 200 OK with the list of services
         return Ok(services);
     }
 
     // POST: api/services
-    //to-do: add validation, error handling
     [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<ActionResult<ServiceDto>> CreateService([FromBody] CreateServiceDto dto)
     {
-        var service = new Service
-        {
-            Id = Guid.NewGuid(),
-            Name = dto.Name,
-            Description = dto.Description,
-            Price = dto.Price,
-            DurationMinutes = dto.DurationMinutes,
-            DiscomfortLevel = dto.DiscomfortLevel
-        };
-
-        _context.Services.Add(service);
-        await _context.SaveChangesAsync();
-
-        var responseDto = new ServiceDto
-        {
-            Id = service.Id,
-            Name = service.Name,
-            Description = service.Description,
-            Price = service.Price,
-            DurationMinutes = service.DurationMinutes
-        };
+        var responseDto = await _serviceManager.CreateServiceAsync(dto);
 
         // Return 201 Created
-        return CreatedAtAction(nameof(GetServices), new { id = service.Id }, responseDto);
+        return CreatedAtAction(nameof(GetServices), new { id = responseDto.Id }, responseDto);
     }
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateService(Guid id, [FromBody] CreateServiceDto dto)
     {
-        var service = await _context.Services.FindAsync(id);
-
-        if (service == null)
+        try
         {
-            return NotFound("Послугу не знайдено.");
+            await _serviceManager.UpdateServiceAsync(id, dto);
+
+            // Return 200 OK
+            return Ok();
         }
-
-        service.Name = dto.Name;
-        service.Description = dto.Description;
-        service.Price = dto.Price;
-        service.DurationMinutes = dto.DurationMinutes;
-        service.DiscomfortLevel = dto.DiscomfortLevel;
-
-        await _context.SaveChangesAsync();
-
-        return Ok();
+        catch (KeyNotFoundException ex)
+        {
+            // Return 404 Not Found if the service with the specified ID does not exist
+            return NotFound(ex.Message);
+        }
     }
 
     // DELETE: api/services/{id}
@@ -113,16 +61,17 @@ public class ServicesController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteService(Guid id)
     {
-        var service = await _context.Services.FindAsync(id);
-
-        if (service == null)
+        try
         {
-            return NotFound("Послугу не знайдено.");
+            await _serviceManager.DeleteServiceAsync(id);
+
+            // Return 200 OK
+            return Ok();
         }
-
-        _context.Services.Remove(service);
-        await _context.SaveChangesAsync();
-
-        return Ok();
+        catch (KeyNotFoundException ex)
+        {
+            // Return 404 Not Found if the service with the specified ID does not exist
+            return NotFound(ex.Message);
+        }
     }
 }

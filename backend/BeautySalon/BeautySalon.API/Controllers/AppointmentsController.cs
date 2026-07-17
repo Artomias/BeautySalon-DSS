@@ -1,6 +1,7 @@
 ﻿using BeautySalon.Core.DTOs.Appointment;
 using BeautySalon.Core.Entities;
 using BeautySalon.Core.Entities.Enums;
+using BeautySalon.Core.Interfaces.Managers;
 using BeautySalon.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,124 +13,58 @@ namespace BeautySalon.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class AppointmentsController(BeautySalonDbContext context) : ControllerBase
+public class AppointmentsController : ControllerBase
 {
+    private readonly IAppointmentManager _appointmentManager;
+
+    public AppointmentsController(IAppointmentManager appointmentManager)
+    {
+        _appointmentManager = appointmentManager;
+    }
+
     // POST: api/appointments
     [HttpPost]
-    public async Task<ActionResult<AppointmentResponseDto>> CreateAppointment(
+    public async Task<ActionResult<AppointmentDto>> CreateAppointment(
         [FromBody] CreateAppointmentDto dto)
     {
-        // Get user ID from claims
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var clientId))
         {
             return Unauthorized("Не вдалося ідентифікувати користувача.");
         }
 
-        var client = await context.Users.FindAsync(clientId);
-
-        // Check if the service exists
-        var service = await context.Services.FindAsync(dto.ServiceId);
-        if (service == null)
+        try
         {
-            return NotFound("Послугу не знайдено.");
+            var appointmentDto = await _appointmentManager.CreateAppointmentAsync(clientId, dto);
+            return CreatedAtAction(nameof(GetMyAppointments),
+                new { id = appointmentDto.Id }, appointmentDto);
         }
-
-        // Calculate end time based on service duration
-        var endTime = dto.StartTime.AddMinutes(service.DurationMinutes);
-
-        // Specialist selection logic:
-        Specialist? specialist = null;
-
-        if (dto.SpecialistId != Guid.Empty)
+        catch (KeyNotFoundException ex)
         {
-            // А: Client comes from DSS result with a specific specialist
-            specialist = await context.Specialists
-                .Include(s => s.User)
-                .FirstOrDefaultAsync(s => s.Id == dto.SpecialistId);
-
-            if (specialist == null) return NotFound("Обраного майстра не знайдено.");
-
-            // Check if this specialist provides the selected service
-            var providesService = await context.ServiceSpecialists
-                .AnyAsync(ss => ss.ServiceId == dto.ServiceId && ss.SpecialistId == dto.SpecialistId);
-
-            if (!providesService) return BadRequest("Цей майстер не надає обрану послугу.");
+            return NotFound(ex.Message);
         }
-        else
+        catch (InvalidOperationException ex)
         {
-            //B: Client comes from service catalog
-            // Знаходимо першого вільного майстра, який вміє робити ЦЮ послугу.
-            specialist = await context.Specialists
-                .Include(s => s.User)
-                .Where(s => s.ServiceSpecialists.Any(ss => ss.ServiceId == dto.ServiceId))
-                .FirstOrDefaultAsync();
-
-            if (specialist == null) return NotFound("Для цієї послуги поки не призначено жодного майстра.");
+            return BadRequest(ex.Message);
         }
-
-        // Overlapping appointment check
-        var isBusy = await context.Appointments.AnyAsync(a =>
-            a.SpecialistId == specialist.Id &&
-            a.Status != AppointmentStatus.Cancelled &&
-            ((dto.StartTime >= a.StartTime && dto.StartTime < a.EndTime) ||
-             (endTime > a.StartTime && endTime <= a.EndTime)));
-
-        if (isBusy) return BadRequest("На жаль, цей час у майстра вже зайнято. Оберіть інший.");
-
-        // Create appointment
-        var appointment = new Appointment
+        catch (UnauthorizedAccessException ex)
         {
-            Id = Guid.NewGuid(),
-            ClientId = clientId,
-            SpecialistId = specialist.Id,
-            ServiceId = service.Id,
-            StartTime = dto.StartTime,
-            EndTime = endTime,
-            Status = AppointmentStatus.Scheduled
-        };
-
-        context.Appointments.Add(appointment);
-        await context.SaveChangesAsync();
-
-        return CreatedAtAction(nameof(GetMyAppointments), new { id = appointment.Id },
-            new AppointmentResponseDto
-            {
-                Id = appointment.Id,
-                ServiceName = service.Name,
-                SpecialistName = specialist.User.FullName ?? "Майстер",
-                ClientName = client?.FullName ?? "Клієнт",
-                StartTime = appointment.StartTime,
-                EndTime = appointment.EndTime,
-                Status = appointment.Status
-            });
+            return Unauthorized(ex.Message);
+        }
     }
 
     // GET: api/appointments/my
     [HttpGet("my")]
-    public async Task<ActionResult<IEnumerable<AppointmentResponseDto>>> GetMyAppointments()
+    public async Task<ActionResult<IEnumerable<AppointmentDto>>> GetMyAppointments()
     {
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var clientId))
+        {
             return Unauthorized();
+        }
 
-        var appointments = await context.Appointments
-            .Include(a => a.Service)
-            .Include(a => a.Specialist).ThenInclude(s => s.User)
-            .Where(a => a.ClientId == clientId)
-            .OrderByDescending(a => a.StartTime)
-            .Select(a => new AppointmentResponseDto
-            {
-                Id = a.Id,
-                ServiceName = a.Service.Name,
-                SpecialistName = a.Specialist.User.FullName,
-                ClientName = a.Client.FullName,
-                StartTime = a.StartTime,
-                EndTime = a.EndTime,
-                Status = a.Status
-            })
-            .ToListAsync();
-
+        var appointments = await 
+            _appointmentManager.GetClientAppointmentsAsync(clientId);
         return Ok(appointments);
     }
 
@@ -137,22 +72,9 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
     // Get all appointments (Admin only)
     [HttpGet]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<IEnumerable<AppointmentResponseDto>>> GetAllAppointments()
+    public async Task<ActionResult<IEnumerable<AppointmentDto>>> GetAllAppointments()
     {
-        var appointments = await context.Appointments
-            .OrderByDescending(a => a.StartTime)
-            .Select(a => new AppointmentResponseDto
-            {
-                Id = a.Id,
-                ServiceName = a.Service.Name,
-                SpecialistName = a.Specialist.User.FullName,
-                ClientName = a.Client.FullName,
-                StartTime = a.StartTime,
-                EndTime = a.EndTime,
-                Status = a.Status
-            })
-            .ToListAsync();
-
+        var appointments = await _appointmentManager.GetAllAppointmentsAsync();
         return Ok(appointments);
     }
 
@@ -164,23 +86,29 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var userRole = User.FindFirstValue(ClaimTypes.Role);
 
-        var appointment = await context.Appointments.FindAsync(id);
-        if (appointment == null) return NotFound("Запис не знайдено.");
-
-        if (userRole != "Admin" && appointment.ClientId.ToString() != userIdString)
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, 
+                out var currentUserId))
         {
-            return Forbid("Ви не можете скасувати чужий запис.");
+            return Unauthorized();
         }
 
-        if (appointment.Status != AppointmentStatus.Scheduled)
+        try
         {
-            return BadRequest("Можна скасувати лише заплановані візити.");
+            await _appointmentManager.CancelAppointmentAsync(id, currentUserId, userRole ?? string.Empty);
+            return Ok();
         }
-
-        appointment.Status = AppointmentStatus.Cancelled;
-        await context.SaveChangesAsync();
-
-        return Ok();
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     // PATCH: api/appointments/{id}/complete
@@ -189,17 +117,18 @@ public class AppointmentsController(BeautySalonDbContext context) : ControllerBa
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> CompleteAppointment(Guid id)
     {
-        var appointment = await context.Appointments.FindAsync(id);
-        if (appointment == null) return NotFound("Запис не знайдено.");
-
-        if (appointment.Status != AppointmentStatus.Scheduled)
+        try
         {
-            return BadRequest("Тільки заплановані візити можна відмітити як виконані.");
+            await _appointmentManager.CompleteAppointmentAsync(id);
+            return Ok();
         }
-
-        appointment.Status = AppointmentStatus.Completed;
-        await context.SaveChangesAsync();
-
-        return Ok();
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 }
